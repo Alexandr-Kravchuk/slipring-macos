@@ -80,9 +80,10 @@ Version 0.1 is new. This is how far it has come:
 - **With a video in place of the camera**, on macOS 27.2.1 with an Apple M5 Pro: 30 pictures a second, and no person in any of the
   100 pictures per run that were checked because nobody may be in them. That is a sample, not a proof.
 - **The gesture**, on one short video of one person: 4 of 5 were seen, and none where there was none. The hotkey always works.
-- **Microsoft Teams** 26334 for Mac lists the camera.
-- **Not yet:** a whole call, a real camera, and the voice through BlackHole. The tests also run on macOS 26, but nobody has tried
-  the app there or on anything older.
+- **Microsoft Teams** 26334 for Mac shows the pictures in its preview. This was checked with a drawing.
+- **A real camera** has only had a first short run: 30 pictures a second, and the room photo was taken.
+- **Not yet:** a whole call, the gesture in front of a real camera, and the voice through BlackHole. Nobody has tried the app on
+  macOS 26 or older.
 
 Did you try it? [Tell how it went](https://github.com/Alexandr-Kravchuk/slipring-macos/issues).
 

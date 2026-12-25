@@ -4,6 +4,31 @@
 /// puts its pictures into the camera's input stream.
 import CoreMedia
 import CoreMediaIO
+import QuartzCore
+
+/// Tells when the camera takes no pictures: its queue is full, and stays full.
+struct Stall {
+    static let limit = 1.0  // seconds
+    static let proof = 15  // pictures; a new queue accepts 10 that nobody takes
+    private var since: Double?, accepted = 0
+
+    mutating func tried(_ sent: Bool, at time: Double) {
+        if !sent {
+            if since == nil { (since, accepted) = (time, 0) }
+        } else if since != nil {
+            accepted += 1
+            if accepted >= Self.proof { since = nil }
+        }
+    }
+
+    mutating func gotNewQueue() {
+        accepted = 0
+    }
+
+    func isStuck(at time: Double) -> Bool {
+        since.map { time - $0 >= Self.limit } ?? false
+    }
+}
 
 final class VirtualCamera: PictureSink {
     static let name = "OBS Virtual Camera"
@@ -16,7 +41,7 @@ final class VirtualCamera: PictureSink {
 
     private let connecting = DispatchQueue(label: "slipring virtual camera")
     private let lock = NSLock()
-    private var link: Link?
+    private var link: Link?, stall = Stall()  // behind `lock`
     private var timer: DispatchSourceTimer?
 
     init() {
@@ -29,13 +54,17 @@ final class VirtualCamera: PictureSink {
     }
 
     var problem: String {
-        lock.withLock { link } != nil ? ""
+        let (link, stuck) = lock.withLock { (link, stall.isStuck(at: CACurrentMediaTime())) }
+        if stuck { return "The call does not get the picture. If OBS is open, quit it. Trying again." }
+        return link != nil ? ""
             : "The call cannot see Slipring yet: open OBS once and choose Start Virtual Camera, then quit OBS."
     }
 
     func send(_ picture: Picture) {
         guard let queue = lock.withLock({ link?.queue }) else { return }
-        guard CMSimpleQueueGetCount(queue) < CMSimpleQueueGetCapacity(queue), let sample = Self.sample(picture) else { return }
+        let hasRoom = CMSimpleQueueGetCount(queue) < CMSimpleQueueGetCapacity(queue)
+        lock.withLock { stall.tried(hasRoom, at: CACurrentMediaTime()) }
+        guard hasRoom, let sample = Self.sample(picture) else { return }
         let owned = Unmanaged.passRetained(sample)  // the camera releases it
         if CMSimpleQueueEnqueue(queue, element: owned.toOpaque()) != noErr { owned.release() }
     }
@@ -59,11 +88,18 @@ final class VirtualCamera: PictureSink {
 
     private func connect() {
         let device = Self.device()
-        if let link = lock.withLock({ link }) {
-            if link.device == device { return }
+        let (old, stuck) = lock.withLock { (link, stall.isStuck(at: CACurrentMediaTime())) }
+        if let old {
+            if old.device == device && !stuck { return }
+            // The camera listens only to the program that came first, such as OBS. Once that has stopped, it does not
+            // turn to the next one by itself.
+            if stuck { logger.error("The virtual camera takes no pictures. Connecting again") }
             disconnect()
         }
-        guard let device, let stream = Self.input(of: device) else { return }
+        guard let device, let stream = Self.input(of: device) else {
+            lock.withLock { stall = Stall() }
+            return
+        }
         var queue: Unmanaged<CMSimpleQueue>?
         let copied = CMIOStreamCopyBufferQueue(stream, { _, _, _ in }, nil, &queue)
         guard copied == noErr, let queue = queue?.takeRetainedValue() else {
@@ -75,7 +111,10 @@ final class VirtualCamera: PictureSink {
             logger.error("The virtual camera did not start (\(started))")
             return
         }
-        lock.withLock { link = Link(device: device, stream: stream, queue: queue) }
+        lock.withLock {
+            link = Link(device: device, stream: stream, queue: queue)
+            stall.gotNewQueue()
+        }
         logger.notice("Connected to the virtual camera")
     }
 
