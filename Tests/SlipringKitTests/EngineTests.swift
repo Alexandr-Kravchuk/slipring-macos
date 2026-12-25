@@ -28,7 +28,8 @@ private enum Paint {
         CVPixelBufferLockBaseAddress(picture, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(picture, .readOnly) }
         let p = CVPixelBufferGetBaseAddress(picture)!.assumingMemoryBound(to: UInt8.self)
-        return (0..<3).map { Int(p[y * CVPixelBufferGetBytesPerRow(picture) + x * 4 + $0]) }
+        let start = y * CVPixelBufferGetBytesPerRow(picture) + x * 4
+        return (0..<3).map { Int(p[start + $0]) }
     }
 
     static func leaks(_ picture: Picture) -> Bool {

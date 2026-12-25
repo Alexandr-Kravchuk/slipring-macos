@@ -2,8 +2,6 @@ import AppKit
 import Testing
 @testable import SlipringKit
 
-private typealias Picture = SlipringKit.Picture  // AppKit has an old one too
-
 /// Answers like a running program, and keeps what it was asked.
 private final class Line {
     var asked: [String] = []
