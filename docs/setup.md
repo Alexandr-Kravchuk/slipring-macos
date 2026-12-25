@@ -15,19 +15,25 @@ To update, quit Slipring, then run `git pull` and the script again.
 macOS only accepts virtual cameras from registered developers. Slipring therefore uses the one that comes with
 [OBS Studio](https://obsproject.com). You set it up once:
 
-1. `brew install --cask obs`, or download OBS and move it to `/Applications`. It cannot install its camera from anywhere else.
+1. `brew install --cask obs`, or download OBS 30 or later and move it to `/Applications`. It cannot install its camera from
+   anywhere else.
 2. Open OBS. If it asks what you want to use it for, choose the virtual camera. Slipring needs none of the permissions that OBS
    offers to ask for.
 3. macOS says that a system extension was blocked. Allow it:
    - macOS 15 and later: **System Settings > General > Login Items & Extensions > Camera Extensions**
    - macOS 14: **System Settings > Privacy & Security**, under **Security**
+
+   This is where OBS's own guide says it is. If you do not find it there, look under **Privacy & Security** too.
 4. Quit OBS and open it again. Click **Start Virtual Camera**. If OBS shows no message, the camera works.
 5. Click **Stop Virtual Camera** and quit OBS.
+
+If your company manages your Mac, its rules may not allow the extension. Then ask your IT department.
 
 OBS does not have to run after that. If you do use it, leave its virtual camera off while Slipring runs: both would send pictures
 to the same camera.
 
-In the call, choose the camera **OBS Virtual Camera**. That is Slipring's picture.
+In the call, choose the camera **OBS Virtual Camera**. That is Slipring's picture. [Microsoft Teams](#microsoft-teams) below shows
+where.
 
 ## Sounds in the call (optional)
 Without this step the call uses your real mic, and only you hear the sounds. With
@@ -38,7 +44,46 @@ Without this step the call uses your real mic, and only you hear the sounds. Wit
 Then restart the Mac. In the call, choose the mic **BlackHole 2ch** and **your headphones as speaker**. Never choose BlackHole as
 speaker: the call would hear itself.
 
-BlackHole is silent when Slipring does not run. Choose your real mic again for calls without it.
+For a call without Slipring, choose your real camera and mic again.
+
+## Microsoft Teams
+This is about the new Teams for Mac. **It has not been tested with Slipring yet.** OBS says that its camera works in all Mac apps,
+but some people report that Teams for Mac does not list it. Try it in a test call before a meeting that matters.
+
+### Camera
+In Teams, choose **Settings and more > Settings > Devices**. Under **Camera**, choose **OBS Virtual Camera**. The preview there
+shows Slipring's picture.
+
+If it is not in the list, quit Teams completely (⌘Q) and open it again: it may have started before the camera was there. If it is
+still missing, use Teams in the browser.
+
+Then turn off everything in Teams that changes the picture. Teams does this after Slipring, so it would blur your empty room or
+cut the flash:
+- In a meeting, **More actions > Video effects and settings > Video effects**: choose **None**.
+- Under **Devices**: turn off **Adjust brightness**, **Soft focus** and **Green screen**.
+
+### Mic and speaker
+Only with BlackHole. Otherwise choose your real mic.
+
+Under **Devices**, choose the microphone **BlackHole 2ch** and your headphones as speaker. Do not choose **Microsoft Teams Audio**:
+that is Teams' own device, for sharing the computer's sound.
+
+If Teams does not offer BlackHole, set `call_audio = "none"` in Slipring's settings and choose your real mic in Teams. You only lose
+the sounds in the call and Slipring's mute.
+
+### Can the others hear the sounds?
+Teams removes background noise, and may take the sounds for it. Under **Devices**, turn off **Noise suppression**, and
+**Voice isolation** if you set that up. In a meeting, noise suppression is under **More actions > Settings > Audio settings**.
+
+If the sounds are still missing, try **High fidelity music mode**: the arrow next to **Mic**, then **More audio settings**. Microsoft
+means it for music, and advises against it for normal meetings.
+
+With noise suppression off, the others also hear more of your room.
+
+### During the meeting
+- **Two mute buttons.** Teams' own mutes everything, the sounds included. Slipring's mutes only your voice, and needs BlackHole.
+- **Share a window, not the whole screen.** Slipring's label is on your screen, and the others may see it. Since macOS 15, a program
+  can no longer rely on hiding a window from screen sharing.
 
 ## Permissions
 macOS asks for the **camera**, and for the **microphone** only if you use BlackHole. If you said no, change it in
@@ -85,7 +130,7 @@ Quit Slipring, then, from this folder:
 
 If you installed these only for Slipring:
 
-    brew uninstall --cask obs         # its virtual camera goes with it
-    brew uninstall blackhole-2ch      # then restart the Mac
+    brew uninstall --cask obs
+    brew uninstall blackhole-2ch
 
 Delete the certificate in Keychain Access, if you made one.

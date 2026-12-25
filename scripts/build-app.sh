@@ -32,10 +32,13 @@ is_our_app() {
     [ ! -L "$1" ] && [ "$(plutil -extract CFBundleIdentifier raw -o - "$1/Contents/Info.plist" 2>/dev/null)" = "$id" ]
 }
 
+# Also ours if the app it points to is gone.
 is_our_link() {
     [ -L "$link" ] || return 1
-    case $(readlink "$link") in
-        */Slipring.app/Contents/MacOS/slipring) return 0 ;;
+    target=$(readlink "$link")
+    linked=${target%/Contents/MacOS/slipring}
+    case $target in
+        /*/Slipring.app/Contents/MacOS/slipring) ! exists "$linked" || is_our_app "$linked" ;;
         *) return 1 ;;
     esac
 }
