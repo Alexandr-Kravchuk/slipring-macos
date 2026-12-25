@@ -11,9 +11,8 @@ public enum SlipringCommand {
     private static let commands = ["toggle", "retake", "mute", "status", "quit"]
     private static let reminder = """
     Slipring is starting. Look for it in the menu bar. Before the call:
-      - Wear headphones, or the call will hear the sounds twice.
-      - In the call, choose the camera "\(VirtualCamera.name)", and your headphones as the speaker.
-      - If you use a loopback device such as BlackHole, choose it as the mic.
+      - In the call, choose the camera "\(VirtualCamera.name)".
+      - Only with BlackHole: choose it as the mic, and your headphones as the speaker. Without them, the call hears the sounds twice.
     """
 
     public static func main() -> Never {

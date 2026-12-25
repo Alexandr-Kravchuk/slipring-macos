@@ -19,20 +19,23 @@ struct Hand {
     private var width: Double { distance(indexKnuckle, littleKnuckle) / size }
     private var height: Double { (wrist.y - middleKnuckle.y) / size }
 
-    /// The sign for "stop": four straight fingers that point up, seen from the front, by someone who sits at the camera.
-    /// The face does not matter, since a hand in front of the camera often hides it.
+    /// The sign for "stop": four straight fingers that point up, by someone who sits at the camera. The face does not matter,
+    /// since a hand in front of the camera often hides it.
+    ///
+    /// The limits come from the log of someone who tried it. People turn and lean the hand far more than they think, and a
+    /// hand that is held up for long is rarely quite straight. What keeps other hands out is that it has to stay still.
     ///
     /// macOS cannot tell the palm from the back of the hand, so both count.
     func palm(inPictureOf pictureHeight: Double) -> Palm? {
-        let straight = min(reach(indexTip), reach(middleTip), reach(ringTip)) > 1.5 && reach(littleTip) > 1.25
-        let facing = width > 0.45
-        let upright = height > 0.75  // 40 degrees off, at most
+        let straight = min(reach(indexTip), reach(middleTip), reach(ringTip)) > 1.4 && reach(littleTip) > 1.2
+        let facing = width > 0.15    // not quite from the side
+        let upright = height > 0.45  // 63 degrees off, at most
         let near = size > 0.07 * pictureHeight  // about 1.5 m away, with a usual webcam
         return straight && facing && upright && near ? Palm(tip: middleTip, size: size) : nil
     }
 
     /// Three fingers are straight, so this may have been meant as the gesture.
-    var isAlmostOpen: Bool { [indexTip, middleTip, ringTip, littleTip].filter { reach($0) > 1.4 }.count >= 3 }
+    var isAlmostOpen: Bool { [indexTip, middleTip, ringTip, littleTip].filter { reach($0) > 1.25 }.count >= 3 }
 
     /// What the limits above are compared with, for the log.
     func measures(inPictureOf pictureHeight: Double) -> String {

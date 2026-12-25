@@ -37,7 +37,7 @@ private extension Hand {
 
     @Test func aSlightLeanIsFine() {
         #expect(hand().turned(30).isPalm && hand().turned(-30).isPalm)
-        #expect(!hand().turned(60).isPalm && !hand().turned(180).isPalm)
+        #expect(!hand().turned(75).isPalm && !hand().turned(180).isPalm)
     }
 
     @Test(arguments: [[\Hand.ringTip, \.littleTip], [\.littleTip], [\.middleTip, \.ringTip, \.littleTip], [\.indexTip],
@@ -49,11 +49,25 @@ private extension Hand {
     }
 
     @Test func theEdgeOfTheHandDoesNotCount() {
-        #expect(!hand().moved { Point(900 + ($0.x - 900) * 0.4, $0.y) }.isPalm)
+        #expect(!hand().moved { Point(900 + ($0.x - 900) * 0.1, $0.y) }.isPalm)
     }
 
     @Test func someoneFurtherAwayDoesNotCount() {
         #expect(!hand(size: 60).isPalm && hand(size: 90).isPalm)
+    }
+
+    /// Measured in front of a real camera, by someone who held up a palm: index, middle, ring, little, width, upright, size.
+    @Test(arguments: [
+        [1.98, 2.14, 2.08, 1.83, 0.25, 0.65, 0.21], [1.90, 2.01, 1.97, 1.80, 0.16, 0.66, 0.22], [1.84, 2.09, 2.07, 1.93, 0.36, 0.73, 0.18],
+        [1.74, 1.81, 1.80, 1.74, 0.23, 0.75, 0.20], [1.70, 1.92, 1.92, 1.80, 0.30, 0.56, 0.19], [1.82, 1.85, 1.88, 1.94, 0.44, 0.78, 0.14],
+        [1.53, 1.54, 1.49, 1.31, 0.30, 0.75, 0.20], [1.77, 1.64, 1.48, 1.26, 0.87, 1.00, 0.19], [2.31, 1.93, 1.46, 1.34, 1.02, 0.74, 0.17],
+        [2.18, 2.10, 1.89, 1.68, 0.98, 0.53, 0.12],
+    ]) func realTries(m: [Double]) {
+        let size = m[6] * 1080, wrist = Point(900, 800), up = Point((1 - m[5] * m[5]).squareRoot(), -m[5]), side = Point(-up.y, up.x)
+        func at(_ along: Double, _ across: Double = 0) -> Point { wrist + (up * along + side * across) * size }
+        let hand = Hand(wrist: wrist, indexKnuckle: at(1, m[4] / 2), middleKnuckle: at(1), littleKnuckle: at(1, -m[4] / 2),
+                        indexTip: at(m[0]), middleTip: at(m[1]), ringTip: at(m[2]), littleTip: at(m[3]))
+        #expect(hand.isPalm)
     }
 
     @Test func almostOpenIsWorthALine() {

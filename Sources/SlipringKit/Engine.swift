@@ -56,7 +56,7 @@ protocol PictureSink: AnyObject {
 }
 
 final class Engine {
-    enum Trigger {
+    enum Trigger: String {
         case hotkey, gesture
     }
 
@@ -132,7 +132,7 @@ final class Engine {
     @discardableResult
     func toggle(by trigger: Trigger = .hotkey) -> Bool {
         let t = now(), cameraOK = camera.ok, healthy = outlines.healthy
-        return lock.withLock {
+        let accepted = lock.withLock {
             guard room != nil else { return false }
             if let toggled, toggled.by != trigger, t - toggled.at < Self.settled { return false }
             let fresh = pair.map { t - $0.frame.time < Self.outlineFresh } ?? false
@@ -141,6 +141,8 @@ final class Engine {
             notice.until = -.infinity  // it was about the state that just ended
             return true
         }
+        logger.notice("Toggle by \(trigger.rawValue, privacy: .public): \(accepted ? "done" : "refused", privacy: .public)")
+        return accepted
     }
 
     /// Take a new room photo, once the user has stepped out.
@@ -224,7 +226,11 @@ final class Engine {
         case .abandon, .fire:
             lock.withLock { hold = nil }
             player.stop(.hum)
-            if event == .fire { toggle(by: .gesture) }
+            if event == .fire {
+                toggle(by: .gesture)
+            } else {
+                logger.notice("The palm moved or went away too soon")
+            }
         }
     }
 

@@ -87,7 +87,8 @@ Version 0.1 is new. This is how far it has come:
 - **With a video in place of the camera**, on macOS 27.2.1 with an Apple M5 Pro: 30 pictures a second, and no person in any of the
   100 pictures per run that were checked because nobody may be in them. That is a sample, not a proof.
 - **The gesture**, only with a drawn hand put into a video: held up 7 times and seen 7 times, and never while it waved. In 15 seconds of
-  video of one person who did not show an open palm, none was seen. **Nobody has tried it with a real hand yet.** The hotkey always
+  video of one person who did not show an open palm, none was seen. One person tried it in front of a real camera: at first the palm was
+  mostly not accepted, and the limits were changed to fit. **How often it is seen since then is not known yet.** The hotkey always
   works.
 - **Microsoft Teams** 26334 for Mac, with a real camera: one person tried it in the preview of Teams, and it worked. That was
   before the gesture became a palm.
