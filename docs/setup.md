@@ -49,13 +49,13 @@ speaker: the call would hear itself.
 For a call without Slipring, choose your real camera and mic again.
 
 ## Microsoft Teams
-This is about the new Teams for Mac. With Teams 26334 on macOS 27.2.1 and OBS 33.0.3, its preview shows the pictures that
-Slipring's code sends. **A whole call with Slipring has not been tested yet**, so try it in a test call before a meeting that
-matters.
+This is about the new Teams for Mac. With Teams 26334 on macOS 27.2.1 and OBS 33.0.3, Slipring works in the preview of
+Teams. **A whole call has not been tested yet**, so try it in a test call before a meeting that matters.
 
 ### Camera
 In Teams, choose **Settings and more > Settings > Devices**. Under **Camera**, choose **OBS Virtual Camera**. The preview there
-shows Slipring's picture. While Slipring does not run, it is black or shows the logo of OBS. **Mirror my video** only changes what you see yourself.
+shows Slipring's picture. While Slipring does not run, it is black or shows the logo of OBS. **Mirror my video** only changes what
+you see yourself.
 
 If it is not in the list, quit Teams completely (⌘Q) and open it again: it may have started before the camera was there. If it is
 still missing, use Teams in the browser.
