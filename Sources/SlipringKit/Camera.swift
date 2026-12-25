@@ -4,19 +4,20 @@ import IOKit.audio
 import QuartzCore
 
 final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferDelegate {
-    private static let fresh = 0.5, retryEvery = 4.0  // seconds
+    private static let fresh = 0.5  // seconds
+    private static let retryEvery = 8.0  // some cameras, such as an iPhone, need several seconds to start
 
     private let name: String
     private let queue = DispatchQueue(label: "slipring camera", qos: .userInteractive)
     private let setup = DispatchQueue(label: "slipring camera setup")
-    private let lock_ = NSLock()
+    private let guarding = NSLock()
     private var newest: Frame?
     private var session: AVCaptureSession?, device: AVCaptureDevice?
     private var timer: DispatchSourceTimer?
 
     /// An empty name means the camera that the user prefers. Virtual cameras are never used: Slipring would film itself.
     static func find(_ name: String) throws -> AVCaptureDevice {
-        let types: [AVCaptureDevice.DeviceType] = [.builtInWideAngleCamera, .external, .continuityCamera, .deskViewCamera]
+        let types: [AVCaptureDevice.DeviceType] = [.builtInWideAngleCamera, .external, .continuityCamera]
         let real = AVCaptureDevice.DiscoverySession(deviceTypes: types, mediaType: .video, position: .unspecified).devices
             .filter { $0.transportType != Int32(bitPattern: UInt32(kIOAudioDeviceTransportTypeVirtual)) }
         if name.isEmpty {
@@ -79,7 +80,7 @@ final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferD
             if device.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) { device.whiteBalanceMode = .continuousAutoWhiteBalance }
             if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
         }
-        lock_.withLock { (self.session, self.device) = (session, device) }
+        guarding.withLock { (self.session, self.device) = (session, device) }
         logger.notice("Using the camera \(device.localizedName, privacy: .public)")
     }
 
@@ -89,13 +90,13 @@ final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferD
         device.unlockForConfiguration()
     }
 
-    var latest: Frame? { lock_.withLock { newest } }
+    var latest: Frame? { guarding.withLock { newest } }
 
     var ok: Bool { latest.map { CACurrentMediaTime() - $0.time < Self.fresh } ?? false }
 
     /// Effects that macOS adds to every picture, and that spoil the outline or the match with the room photo.
     var problem: String {
-        guard let device = lock_.withLock({ device }) else { return "" }
+        guard let device = guarding.withLock({ device }) else { return "" }
         var on: [String] = []
         if device.isPortraitEffectActive { on.append("Portrait") }
         if #available(macOS 15, *), device.isBackgroundReplacementActive { on.append("Background") }
@@ -104,7 +105,7 @@ final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferD
     }
 
     func lock() {
-        guard let device = lock_.withLock({ device }) else { return }
+        guard let device = guarding.withLock({ device }) else { return }
         Self.configure(device) {
             if device.isExposureModeSupported(.locked) { device.exposureMode = .locked }
             if device.isWhiteBalanceModeSupported(.locked) { device.whiteBalanceMode = .locked }
@@ -129,6 +130,6 @@ final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferD
     func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let picture = sample.imageBuffer, Full.fits(picture) else { return }
         let frame = Frame(picture: picture, time: CACurrentMediaTime())
-        lock_.withLock { newest = frame }
+        guarding.withLock { newest = frame }
     }
 }

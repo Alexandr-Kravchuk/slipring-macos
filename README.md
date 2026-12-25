@@ -3,8 +3,85 @@
 **Teleport out of your video calls.** Touch two fingers to your forehead, hold for 0.4 seconds, and you vanish in a flash.
 Your chair is empty, but everyone can still hear you. Do it again to come back.
 
-An unofficial native macOS port of [Slipring](https://github.com/AhsanAyaz/slipring) by Muhammad Ahsan Ayaz, which runs on Linux.
-Work in progress.
+![A drawn figure at a desk touches two fingers to the temple, turns into a white flash and is gone, then comes back the same way](docs/media/demo.webp)
+
+*A drawing, put through Slipring's real effect code. The effect has bright flashes.*
+
+This is an unofficial native macOS port of [Slipring](https://github.com/AhsanAyaz/slipring) by Muhammad Ahsan Ayaz, which
+runs on Linux with an NVIDIA card. The idea, the look, the sounds and the rules come from there; the code here is new, in Swift.
+
+- **Gesture or hotkey** to vanish and appear
+- **Your outline, not a box:** a body-shaped flash, tracked live
+- **Your voice stays live** while you are gone, and a label on your own screen keeps reminding you
+- **Nothing to download but the app:** the models that find you, your face and your hand are part of macOS
+- **Everything stays on your Mac.** Slipring has no network code, and writes no pictures to disk
+
+## Will it work for me?
+| Needed | Notes |
+|---|---|
+| macOS 14 or later | Built and tested on macOS 27 with an Apple M5 Pro. An older or Intel Mac may be too slow for the flash |
+| [OBS Studio](https://obsproject.com) 30 or later | Only for its virtual camera. macOS accepts virtual cameras from registered developers only, so Slipring borrows this one. OBS does not have to run |
+| Xcode 16 or later | There is no ready-made app yet: you build it, which takes about a minute |
+| [BlackHole](https://existential.audio/blackhole/), optional | Lets the call hear the sounds, and lets Slipring mute your voice |
+
+## Install
+    git clone https://github.com/Alexandr-Kravchuk/slipring-macos && cd slipring-macos
+    scripts/build-app.sh --install
+
+Then follow [docs/setup.md](docs/setup.md) once, for the virtual camera and, if you want them, the sounds.
+
+## Before a meeting (about a minute)
+1. Set your lights and chair, then run `slipring run`, or open Slipring from the Applications folder.
+2. Follow the label in the corner of your screen: sit still for a moment, step out of the picture, come back after the beep.
+3. In the call choose the camera **OBS Virtual Camera**. With BlackHole, also choose the mic **BlackHole 2ch**, and your
+   headphones as the speaker, never BlackHole: the call would hear itself.
+
+You start invisible. **Your mic is live the whole time.**
+
+## Controls
+Everything is in the menu bar too.
+
+| | | |
+|---|---|---|
+| Two fingertips together at the forehead or temple, held 0.4 s | | Vanish or appear |
+| `slipring toggle` | ⌃⌥X | The same, even if the gesture is not seen |
+| `slipring retake` | ⌃⌥⇧X | New room photo; 30 seconds to step out |
+| `slipring mute` | ⌃⌥M | Mute or unmute your voice; the effects are still heard. Needs BlackHole |
+| `slipring status` | | What is happening now |
+| `slipring quit` | | Stop |
+
+**Show Preview** in the menu shows exactly what the call sees.
+
+## If something goes wrong
+- **Slipring stops during a call:** the call keeps your voice, and the label says so. Choose your real camera, or start Slipring again.
+- **You quit Slipring during a call:** that ends the BlackHole voice as well. Choose your real mic in the call first.
+- **No beep after stepping out:** after 12 seconds, the label says what is in the way and where in the picture.
+- **You moved something, or the light changed a lot:** take a new room photo.
+- **The label asks to turn off Portrait, Background or Reactions:** macOS adds these to every camera picture, and they spoil the
+  outline or the match with the room photo.
+
+## Settings
+`~/.config/slipring/config.toml`: sounds, hold time, where the label sits, camera, mic and hotkeys. Any audio file you have the
+rights to can be a sound. Try a new one in a real call first: noise cancellation removes sounds that are unlike speech.
+
+## How it works
+```
+camera ──> outline, face and hand (Vision) ──> effect (Metal) ──> OBS Virtual Camera ──> the call
+mic ─────> companion process ──> BlackHole ──> the call
+                    effects ───────^   also played to you
+```
+- 1920x1080 at 30 pictures a second. Capture, outline, gesture and output have their own threads, so that nothing slows the output.
+- While you are gone, the call gets a photo of your empty room, with its brightness matched to the current light. The code that
+  draws refuses live camera pictures for every moment that must not have one. If drawing fails, the call sees the empty room.
+- The voice runs in a second small process, so it survives a crash of the first.
+
+Tests: `scripts/test.sh`. End-to-end check with a video in place of the camera: `slipring rehearse video.mp4`.
+Built with [Claude Code](https://claude.com/claude-code).
 
 ## Licence
-[GNU General Public License, version 3 or later](LICENSE), like the original.
+Slipring for macOS is free software under the [GNU General Public License, version 3 or later](LICENSE), like the original: use
+it, change it and share it. If you pass on a version, changed or not, it must come with its source under the same licence. It
+comes with no warranty.
+
+It is not affiliated with the original project, OBS Studio, BlackHole or Apple. OBS Studio and BlackHole are separate programs
+under their own licences, and are not included.

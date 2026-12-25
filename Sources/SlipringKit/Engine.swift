@@ -176,20 +176,20 @@ final class Engine {
 
     func status() -> Status {
         let t = now()
+        // Asked before locking: the output thread must never wait for the sound system or the camera.
+        let parts = [sink?.problem ?? "", camera.problem,
+                     player.healthy ? "" : "The sound effects have stopped. Restart Slipring to get them back.",
+                     camera.ok ? "" : "No pictures from the camera. Trying again.",
+                     watcher.healthy ? "" : "Gesture tracking failed. Use the hotkey.",
+                     outlines.healthy ? "" : "Outline tracking failed. Fading instead of blinking."]
         return lock.withLock {
-            var warnings: [String] = []
-            if t < notice.until { warnings.append(notice.text) }
-            for problem in [voice.problem, sink?.problem ?? "", camera.problem] where !problem.isEmpty { warnings.append(problem) }
-            if !player.healthy { warnings.append("The sound effects have stopped. Restart Slipring to get them back.") }
-            if !camera.ok { warnings.append("No pictures from the camera. Trying again.") }
-            if !watcher.healthy { warnings.append("Gesture tracking failed. Use the hotkey.") }
-            if !outlines.healthy { warnings.append("Outline tracking failed. Fading instead of blinking.") }
+            var warnings = [t < notice.until ? notice.text : "", voice.problem] + parts
             if effectFailed { warnings.append("The effect failed. Cutting straight to the room.") }
             if changed { warnings.append("The room has changed since the photo. Retake it.") }
             let seconds = sends.count > 1 ? sends.last! - sends[0] : 0
             let fps = seconds > 0 ? Double(sends.count - 1) / seconds : 0
             let state: Status.State = room == nil ? .starting : Status.State(rawValue: machine.state.rawValue)!
-            return Status(state: state, voice: voice, warnings: warnings, fps: (fps * 10).rounded() / 10)
+            return Status(state: state, voice: voice, warnings: warnings.filter { !$0.isEmpty }, fps: (fps * 10).rounded() / 10)
         }
     }
 
