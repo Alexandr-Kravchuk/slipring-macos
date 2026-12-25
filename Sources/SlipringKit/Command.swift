@@ -21,8 +21,7 @@ public enum SlipringCommand {
         let arguments = Array(CommandLine.arguments.dropFirst()), others = Array(arguments.dropFirst())
         if arguments.isEmpty && getppid() == 1 { App.main() }  // opened as an app
         if arguments.first == CompanionProcess.command { CompanionProcess.main(others) }
-        // REHEARSAL: enable together with Rehearsal.swift
-        // if arguments.first == "rehearse" { Rehearsal.main(others) }
+        if arguments.first == "rehearse" { Rehearsal.main(others) }
 
         let reply = arguments == ["run"] ? run() : ask(arguments)
         if !reply.text.isEmpty {

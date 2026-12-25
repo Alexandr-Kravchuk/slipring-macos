@@ -84,7 +84,7 @@ struct Settings {
     /// Reads the part of TOML that the settings use: `key = "text"` and `key = number`, with comments.
     static func parse(_ text: String) throws -> Settings {
         var settings = Settings()
-        for (number, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+        for (number, line) in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated() {
             let line = line.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("#") { continue }
             guard let match = line.wholeMatch(of: #/([A-Za-z_]+)\s*=\s*(?:"([^"]*)"|([^"#\s]+))\s*(?:#.*)?/#) else {
@@ -114,7 +114,8 @@ struct Settings {
         guard let text else { throw SetupError("\(key): must be text in quotes, not \(number ?? "")") }
         if let path = texts[key] {
             self[keyPath: path] = text
-            if key.hasSuffix("_key") && !text.isEmpty { _ = try Hotkey(text) }
+            guard key.hasSuffix("_key") && !text.isEmpty else { return }
+            do { _ = try Hotkey(text) } catch { throw SetupError("\(key): \(error)") }
         } else if let corner = Corner(rawValue: text) {
             self.corner = corner
         } else {

@@ -52,6 +52,11 @@ private func complaint(_ work: () throws -> Void) -> String {
 }
 
 @Suite struct SettingsTests {
+    @Test func aFileFromAWindowsEditorIsRead() throws {
+        let read = try Settings.parse("# mine\r\nhold = 0.6\r\n\r\ncamera = \"Desk\"\r\n")
+        #expect(read.hold == 0.6 && read.camera == "Desk")
+    }
+
     @Test func theTemplateSaysWhatTheDefaultsAre() throws {
         let read = try Settings.parse(Settings.template), usual = Settings()
         #expect(read.hold == usual.hold && read.corner == usual.corner && read.monitor == usual.monitor)
@@ -84,7 +89,7 @@ private func complaint(_ work: () throws -> Void) -> String {
         ("indicator_corner = \"middle\"", "indicator_corner"), ("indicator_corner = 1", "indicator_corner"),
         ("camera = 3", "camera"), ("volume = 3", "volume"),
         ("mic = \"\"\nhold = = 3", "line 2"), ("mic", "line 1"), ("mic = \"open", "line 1"), ("[slipring]", "line 1"),
-        ("toggle_key = \"ctrl+banana\"", "ctrl+banana"), ("mute_key = \"x\"", "\"x\""),
+        ("toggle_key = \"ctrl+banana\"", "toggle_key: "), ("mute_key = \"x\"", "mute_key: "),
     ]) func aBadLineIsNamed(text: String, name: String) {
         let message = complaint { _ = try Settings.parse(text) }
         #expect(message.contains(name) && !message.hasPrefix("not a SetupError"))

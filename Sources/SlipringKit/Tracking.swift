@@ -4,7 +4,10 @@ import Vision
 
 /// The outline of whoever is in the picture.
 final class OutlineFinder: OutlineFinding {
-    private(set) var healthy = true
+    private let lock = NSLock()
+    private var working = true  // behind `lock`
+    var healthy: Bool { lock.withLock { working } }
+
     private let request = VNGeneratePersonSegmentationRequest()
     private var sequence = VNSequenceRequestHandler()
 
@@ -18,11 +21,11 @@ final class OutlineFinder: OutlineFinding {
             try sequence.perform([request], on: picture)
             guard let mask = request.results?.first?.pixelBuffer else { throw PictureError(description: "no outline came back") }
             let outline = try Self.outline(mask)
-            healthy = true
+            lock.withLock { working = true }
             return outline
         } catch {
             if healthy { logger.error("Outline tracking failed: \(error)") }
-            healthy = false
+            lock.withLock { working = false }
             sequence = VNSequenceRequestHandler()
             return .nobody
         }
