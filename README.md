@@ -22,7 +22,7 @@ runs on Linux with an NVIDIA card. The idea, the look, the sounds and the rules 
 | macOS 14 or later | Built and tested on macOS 27 with an Apple M5 Pro. An older or Intel Mac may be too slow for the flash |
 | [OBS Studio](https://obsproject.com) 30 or later | Only for its virtual camera. macOS accepts virtual cameras from registered developers only, so Slipring borrows this one. OBS does not have to run |
 | Permission to add a camera extension | A company that manages your Mac may forbid it; ask your IT department |
-| Xcode 16 or later | There is no ready-made app yet: you build it, which takes about a minute |
+| Xcode 16 or later, or its Command Line Tools | There is no ready-made app yet: you build it, which takes about a minute |
 | [BlackHole](https://existential.audio/blackhole/), optional | Lets the call hear the sounds, and lets Slipring mute your voice |
 
 ## Install
