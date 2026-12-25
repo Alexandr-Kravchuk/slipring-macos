@@ -7,7 +7,7 @@ private let shader = """
 #include <metal_stdlib>
 using namespace metal;
 
-struct Look { float2 centre, pinch; float3 gain; float share, k; int kind, stage; };
+struct Look { float2 centre, pinch; float3 gain; /* blue, green, red */ float share, k; int kind, stage; };
 constant float2 SIZE(1920, 1080);
 constant float3 CORAL(1, .5, .55), WHITE(1, .98, .97);
 constexpr sampler smooth(filter::linear, address::clamp_to_edge);
@@ -25,7 +25,7 @@ fragment float4 draw(float4 at [[position]], constant Look &look [[buffer(0)]],
         float e = exp(-look.k / 2.6) * cos(look.k * 1.5);
         from = (centre + (p - centre) * (1 + .011 * e) + float2(0, 3 * e)) / SIZE;
     }
-    float3 empty = saturate(room.sample(smooth, from).rgb * look.gain), colour = empty;
+    float3 empty = saturate(room.sample(smooth, from).rgb * look.gain.bgr), colour = empty;
     if (look.kind == 2) {                                              // fade
         colour = mix(live.sample(smooth, uv).rgb, empty, look.share);
     } else if (look.kind == 1 && look.stage == 0) {                    // body lights up
