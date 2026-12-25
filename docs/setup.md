@@ -47,12 +47,12 @@ speaker: the call would hear itself.
 For a call without Slipring, choose your real camera and mic again.
 
 ## Microsoft Teams
-This is about the new Teams for Mac. **It has not been tested with Slipring yet.** OBS says that its camera works in all Mac apps,
-but some people report that Teams for Mac does not list it. Try it in a test call before a meeting that matters.
+This is about the new Teams for Mac. Teams 26334 on macOS 27.2.1 lists the camera of OBS 33.0.3. **A whole call with Slipring has
+not been tested yet**, so try it in a test call before a meeting that matters.
 
 ### Camera
 In Teams, choose **Settings and more > Settings > Devices**. Under **Camera**, choose **OBS Virtual Camera**. The preview there
-shows Slipring's picture.
+shows Slipring's picture, and is black while Slipring does not run. **Mirror my video** only changes what you see yourself.
 
 If it is not in the list, quit Teams completely (⌘Q) and open it again: it may have started before the camera was there. If it is
 still missing, use Teams in the browser.
@@ -60,7 +60,7 @@ still missing, use Teams in the browser.
 Then turn off everything in Teams that changes the picture. Teams does this after Slipring, so it would blur your empty room or
 cut the flash:
 - In a meeting, **More actions > Video effects and settings > Video effects**: choose **None**.
-- Under **Devices**: turn off **Adjust brightness**, **Soft focus** and **Green screen**.
+- Under **Devices**: turn off **Adjust brightness**, **Soft focus** and **Green Screen**.
 
 ### Mic and speaker
 Only with BlackHole. Otherwise choose your real mic.
