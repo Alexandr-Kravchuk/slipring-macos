@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>slipring</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.alexandr-kravchuk.slipring</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Slipring</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.video</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<!-- Only in the menu bar, not in the Dock -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Slipring changes the camera picture on this Mac and sends it only to your call. Nothing is recorded.</string>
+	<!-- Lets the app tell an iPhone camera from a built-in one -->
+	<key>NSCameraUseContinuityCameraDeviceType</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Free software under the GNU General Public License, version 3 or later. A port of Slipring by Muhammad Ahsan Ayaz.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Slipring uses the microphone only to pass your voice on to your call. Nothing is recorded.</string>
+</dict>
+</plist>
