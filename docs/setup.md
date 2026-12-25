@@ -115,6 +115,7 @@ They are in `~/.config/slipring/config.toml`. Restart Slipring after a change.
 | `retake_key` | `"ctrl+opt+shift+x"` | New room photo |
 | `mute_key` | `"ctrl+opt+m"` | Mute or unmute your voice, with BlackHole |
 | `hold` | `0.4` | Seconds to hold the gesture, 0.4 to 0.8. Raise it if it ever fires by accident |
+| `sounds` | `true` | `false` turns the sound effects off. Only the beep for the room photo stays, and only you hear it |
 | `vanish_sound`, `arrive_sound` | files in `sounds/` | wav, mp3, m4a, aiff or flac; at most 5 seconds are used |
 | `indicator_corner` | `"top-right"` | Where the label sits: `top-left`, `top-right`, `bottom-left` or `bottom-right` |
 | `indicator_monitor` | `"all"` | Or the name of one screen, from **System Settings > Displays** |

@@ -15,7 +15,7 @@ struct Settings {
         case topLeft = "top-left", topRight = "top-right", bottomLeft = "bottom-left", bottomRight = "bottom-right"
     }
 
-    var vanishSound = "", arriveSound = ""
+    var sounds = true, vanishSound = "", arriveSound = ""
     var hold = 0.4
     var corner = Corner.topRight
     var monitor = "all"
@@ -30,6 +30,8 @@ struct Settings {
     static let template = """
     # Slipring settings. Restart Slipring after a change.
 
+    # false: no sound effects, only the beep that tells you that the room photo is taken
+    sounds = true
     # Sounds: wav, mp3, m4a, aiff or flac. Replace the files, or point to others here.
     # Use sounds you have the rights to: your audience hears them.
     vanish_sound = "sounds/vanish.wav"
@@ -81,7 +83,7 @@ struct Settings {
         return try parse(text)
     }
 
-    /// Reads the part of TOML that the settings use: `key = "text"` and `key = number`, with comments.
+    /// Reads the part of TOML that the settings use: `key = "text"`, `key = number` and `key = true`, with comments.
     static func parse(_ text: String) throws -> Settings {
         var settings = Settings()
         for (number, line) in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated() {
@@ -108,8 +110,13 @@ struct Settings {
             hold = value
             return
         }
+        if key == "sounds" {
+            guard let value = number.flatMap(Bool.init) else { throw SetupError("sounds: must be true or false, without quotes") }
+            sounds = value
+            return
+        }
         guard key == "indicator_corner" || texts[key] != nil else {
-            throw SetupError("\(key): unknown setting. Known: \((texts.keys + ["hold", "indicator_corner"]).sorted().joined(separator: ", "))")
+            throw SetupError("\(key): unknown setting. Known: \((texts.keys + ["hold", "indicator_corner", "sounds"]).sorted().joined(separator: ", "))")
         }
         guard let text else { throw SetupError("\(key): must be text in quotes, not \(number ?? "")") }
         if let path = texts[key] {
@@ -123,8 +130,9 @@ struct Settings {
         }
     }
 
-    /// All effects, ready to play.
+    /// The effects that shall be heard, ready to play.
     func effects(in folder: URL = folder) throws -> [Effect: [Float]] {
+        if !sounds { return [.ready: Sounds.ready()] }  // else nobody knows when to come back into the picture
         func sound(_ key: String, _ path: String, _ make: () -> [Float]) throws -> [Float] {
             if path.isEmpty { return make() }
             let expanded = (path as NSString).expandingTildeInPath

@@ -52,6 +52,11 @@ private func complaint(_ work: () throws -> Void) -> String {
 }
 
 @Suite struct SettingsTests {
+    @Test func withoutSoundsOnlyTheBeepForTheUserIsLeft() throws {
+        #expect(try Settings.parse("sounds = false").effects().keys.sorted { "\($0)" < "\($1)" } == [.ready])
+        #expect(try Settings.parse("sounds = true  # all").effects().count == 4)
+    }
+
     @Test func aFileFromAWindowsEditorIsRead() throws {
         let read = try Settings.parse("# mine\r\nhold = 0.6\r\n\r\ncamera = \"Desk\"\r\n")
         #expect(read.hold == 0.6 && read.camera == "Desk")
@@ -59,7 +64,7 @@ private func complaint(_ work: () throws -> Void) -> String {
 
     @Test func theTemplateSaysWhatTheDefaultsAre() throws {
         let read = try Settings.parse(Settings.template), usual = Settings()
-        #expect(read.hold == usual.hold && read.corner == usual.corner && read.monitor == usual.monitor)
+        #expect(read.sounds && usual.sounds && read.hold == usual.hold && read.corner == usual.corner && read.monitor == usual.monitor)
         #expect(read.camera == usual.camera && read.mic == usual.mic && read.callAudio == usual.callAudio)
         #expect(read.toggleKey == usual.toggleKey && read.retakeKey == usual.retakeKey && read.muteKey == usual.muteKey)
         #expect(read.vanishSound == "sounds/vanish.wav" && read.arriveSound == "sounds/arrive.wav")  // the files next to it
@@ -87,7 +92,7 @@ private func complaint(_ work: () throws -> Void) -> String {
     @Test(arguments: [
         ("hold = 2", "hold"), ("hold = \"long\"", "hold"), ("hold = true", "hold"), ("hold = nan", "hold"),
         ("indicator_corner = \"middle\"", "indicator_corner"), ("indicator_corner = 1", "indicator_corner"),
-        ("camera = 3", "camera"), ("volume = 3", "volume"),
+        ("sounds = 1", "sounds"), ("sounds = \"false\"", "sounds"), ("camera = 3", "camera"), ("volume = 3", "volume"),
         ("mic = \"\"\nhold = = 3", "line 2"), ("mic", "line 1"), ("mic = \"open", "line 1"), ("[slipring]", "line 1"),
         ("toggle_key = \"ctrl+banana\"", "toggle_key: "), ("mute_key = \"x\"", "mute_key: "),
     ]) func aBadLineIsNamed(text: String, name: String) {
