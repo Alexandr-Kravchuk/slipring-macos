@@ -54,9 +54,9 @@ final class VirtualCamera: PictureSink {
     }
 
     var problem: String {
-        let (link, stuck) = lock.withLock { (link, stall.isStuck(at: CACurrentMediaTime())) }
+        let (linked, stuck) = lock.withLock { (link != nil, stall.isStuck(at: CACurrentMediaTime())) }
         if stuck { return "The call does not get the picture. If OBS is open, quit it. Trying again." }
-        return link != nil ? ""
+        return linked ? ""
             : "The call cannot see Slipring yet: open OBS once and choose Start Virtual Camera, then quit OBS."
     }
 
