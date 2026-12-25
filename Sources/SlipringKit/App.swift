@@ -20,6 +20,8 @@ final class Controls {
         }
     }
 
+    var stopped: Bool { lock.withLock { stopping } }
+
     func stop() {
         let engine = lock.withLock {
             stopping = true
@@ -168,6 +170,7 @@ final class App: NSObject, NSApplicationDelegate {
         let call = VirtualCamera()
         undo.append(call.stop)
         let blink = try Blink()
+        if controls.stopped { return }  // the companion may take seconds to start and to end again
         let player = try Player(effects: effects, call: loopback)
         undo.append(player.close)
         // Last: until here, a problem leaves the voice alone that a crashed Slipring left running
