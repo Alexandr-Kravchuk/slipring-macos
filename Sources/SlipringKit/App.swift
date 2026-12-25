@@ -35,7 +35,7 @@ final class Controls {
     }
 
     func answer(_ command: String) -> Answer {
-        let engine = lock.withLock { engine }
+        let engine = lock.withLock { self.engine }
         switch command {
         case "toggle":
             let ok = engine?.toggle() ?? false
