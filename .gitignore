@@ -1,0 +1,8 @@
+.build/
+build/
+.swiftpm/
+*.xcodeproj
+.DS_Store
+# Footage of real people stays out of the repository
+rehearsal/
+*.mov
