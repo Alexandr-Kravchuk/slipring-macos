@@ -23,6 +23,17 @@ struct Status: Codable, Equatable {
     var voice: Voice
     var warnings: [String]
     var fps = 0.0
+    var hold: Hold?
+
+    /// The gesture is being held, and will count. In seconds since the Mac started.
+    struct Hold: Codable, Equatable {
+        var from, until: Double
+
+        /// How much of it is done, from 0 to 1.
+        func share(at t: Double) -> Double {
+            until > from ? min(max((t - from) / (until - from), 0), 1) : 1
+        }
+    }
 
     private var mic: String? {
         switch voice.link {
@@ -50,6 +61,9 @@ struct Status: Codable, Equatable {
         if state == .gone && voice.link == .separate { lines.append("The call still hears you, unless you mute there.") }
         return lines + warnings
     }
+
+    /// What to do while the gesture is held.
+    var holdHint: String { state == .present ? "Hold still to vanish" : "Hold still to appear" }
 
     /// One line for the terminal.
     var summary: String {

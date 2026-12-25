@@ -6,17 +6,35 @@ import UniformTypeIdentifiers
 /// What the hotkeys, the menu and the slipring command can do. Safe from any thread, and before the engine is ready.
 final class Controls {
     private let lock = NSLock(), quit: () -> Void
-    private var engine: Engine?, stopping = false
+    private var engine: Engine?, stopping = false, nextCamera: String?
 
     init(quit: @escaping () -> Void) {
         self.quit = quit
     }
 
-    /// False if Slipring was told to stop in the meantime.
+    /// False if Slipring was told to stop, or to use another camera, in the meantime.
     func use(_ engine: Engine) -> Bool {
         lock.withLock {
             self.engine = engine
-            return !stopping
+            return !stopping && nextCamera == nil
+        }
+    }
+
+    /// Start over with another camera: the room photo is of no use for that one. Until it has its own, nobody is seen.
+    func change(camera: String) {
+        let old: Engine? = lock.withLock {
+            nextCamera = camera
+            defer { engine = nil }
+            return engine
+        }
+        old?.stop()
+    }
+
+    /// The camera to start over with, once the engine has ended. Nil if this is the end.
+    func takeNextCamera() -> String? {
+        lock.withLock {
+            defer { nextCamera = nil }
+            return stopping ? nil : nextCamera
         }
     }
 
@@ -101,6 +119,8 @@ final class App: NSObject, NSApplicationDelegate {
     private let toggleItem = NSMenuItem(title: "Appear", action: #selector(toggle), keyEquivalent: "")
     private let retakeItem = NSMenuItem(title: "New Room Photo", action: #selector(retake), keyEquivalent: "")
     private let muteItem = NSMenuItem(title: "Mute Mic", action: #selector(mute), keyEquivalent: "")
+    private let cameraMenu = NSMenu(title: "Camera")
+    private var camera = ""  // as in the settings: empty means the default one
 
     static func main() -> Never {
         let app = App()
@@ -160,13 +180,11 @@ final class App: NSObject, NSApplicationDelegate {
         if mic != nil { try Self.ask(for: .audio, "Microphone") }
 
         running.enter()
-        var undo: [() -> Void] = []  // the camera first: other programs would get it with its settings locked
+        var undo: [() -> Void] = []
         defer {
             undo.forEach { $0() }
             running.leave()
         }
-        let camera = try Camera(settings.camera)
-        undo.append(camera.stop)
         let call = VirtualCamera()
         undo.append(call.stop)
         let blink = try Blink()
@@ -176,11 +194,33 @@ final class App: NSObject, NSApplicationDelegate {
         // Last: until here, a problem leaves the voice alone that a crashed Slipring left running
         let companion = try Companion(mic: mic, loopback: loopback, settings: settings)
         undo.append(companion.close)
-        let engine = try Engine(camera: camera, outlines: OutlineFinder(), blink: blink, player: player,
-                                sink: Output(camera: call, preview: preview), carrier: companion) {
-            HandWatcher(HandTracker(), hold: settings.hold, report: $0)
+        var name: String? = settings.camera
+        while let wanted = name {
+            let camera = try open(wanted)
+            defer { camera.stop() }  // before anything else ends: other programs would get it with its settings locked
+            let engine = try Engine(camera: camera, outlines: OutlineFinder(), blink: blink, player: player,
+                                    sink: Output(camera: call, preview: preview), carrier: companion) {
+                HandWatcher(HandTracker(), hold: settings.hold, report: $0)
+            }
+            if controls.use(engine) { engine.run() }
+            name = controls.takeNextCamera()
         }
-        if controls.use(engine) { engine.run() }
+    }
+
+    /// The default camera if this one is not there, such as that of a screen in the office.
+    private func open(_ name: String) throws -> Camera {
+        do {
+            let camera = try Camera(name)
+            DispatchQueue.main.async { self.camera = name }
+            return camera
+        } catch where !name.isEmpty {
+            let camera = try Camera("")
+            DispatchQueue.main.async {
+                self.camera = ""
+                self.say(["\(error)", "Using the default camera instead."], for: 20)
+            }
+            return camera
+        }
     }
 
     /// Waits for the user's answer if macOS has to ask.
@@ -217,7 +257,11 @@ final class App: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.autoenablesItems = false
         state.isEnabled = false
-        for item in [state, .separator(), toggleItem, retakeItem, muteItem, .separator(),
+        let cameras = NSMenuItem(title: "Camera", action: nil, keyEquivalent: "")
+        cameras.submenu = cameraMenu
+        cameraMenu.autoenablesItems = false
+        cameraMenu.delegate = self
+        for item in [state, .separator(), toggleItem, retakeItem, muteItem, .separator(), cameras,
                      NSMenuItem(title: "Show Preview", action: #selector(showPreview), keyEquivalent: ""),
                      NSMenuItem(title: "Open Settings File", action: #selector(openSettings), keyEquivalent: ""), .separator(),
                      NSMenuItem(title: "Quit Slipring", action: #selector(quit), keyEquivalent: "q")] {
@@ -226,6 +270,18 @@ final class App: NSObject, NSApplicationDelegate {
         }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item?.menu = menu
+    }
+
+    /// The cameras of this moment, with a tick at the one in use. An unknown one from the settings is not in the list.
+    static func cameraItems(_ names: [String], preferred: String?, chosen: String) -> [NSMenuItem] {
+        let title = preferred.map { "Default (\($0))" } ?? "Default"
+        let items = [(title, "")] + names.map { ($0, $0) }
+        return items.map { title, name in
+            let item = NSMenuItem(title: title, action: #selector(chooseCamera), keyEquivalent: "")
+            item.representedObject = name
+            item.state = name == chosen ? .on : .off
+            return item
+        }
     }
 
     /// Writes a hotkey such as "ctrl+opt+x" next to its menu item.
@@ -241,7 +297,8 @@ final class App: NSObject, NSApplicationDelegate {
     /// Show what is going on. Called ten times a second.
     private func refresh() {
         let status = controls.status
-        label?.show(status.headline, status.lines + (Date() < notice.until ? notice.lines : []), calm: status.voice.link == .muted)
+        label?.show(status.headline, status.lines + (Date() < notice.until ? notice.lines : []), calm: status.voice.link == .muted,
+                    hold: status.hold, hint: status.holdHint)
         guard status != shown else { return }
         if status.state != shown?.state {
             let visible = status.state == .present
@@ -276,6 +333,18 @@ final class App: NSObject, NSApplicationDelegate {
     @objc private func retake() { act("retake") }
     @objc private func mute() { act("mute") }
     @objc private func showPreview() { preview.show() }
+
+    @objc private func chooseCamera(_ item: NSMenuItem) {
+        guard let name = item.representedObject as? String else { return }
+        do {
+            try Settings.save(camera: name)
+            guard name != camera else { return }
+            camera = name
+            controls.change(camera: name)
+        } catch {
+            say(["\(error)"], for: 10)
+        }
+    }
 
     @objc private func openSettings() {
         let file = Settings.file(), workspace = NSWorkspace.shared
@@ -321,5 +390,12 @@ final class App: NSObject, NSApplicationDelegate {
         let answer = alert.runModal()
         if let page, answer == .alertFirstButtonReturn { NSWorkspace.shared.open(page) }
         exit(1)
+    }
+}
+
+extension App: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.items = Self.cameraItems(Camera.all.map(\.localizedName), preferred: try? Camera.find("").localizedName, chosen: camera)
+        for item in menu.items { item.target = self }
     }
 }

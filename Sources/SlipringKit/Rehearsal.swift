@@ -139,11 +139,11 @@ private final class TimedOutlines: OutlineFinding {
     }
 }
 
-private final class TimedHands: PoseFinding {
+private final class TimedHands: PalmFinding {
     let times = Tally()
     private let real = HandTracker()
 
-    func pose(in frame: Frame) throws -> Bool { try times.time { try real.pose(in: frame) } }
+    func palm(in frame: Frame) throws -> Palm? { try times.time { try real.palm(in: frame) } }
 }
 
 private final class Silence: EffectPlaying {

@@ -1,4 +1,4 @@
-/// Finds the person, their face and their hand, with the models that are part of macOS.
+/// Finds the person and their hands, with the models that are part of macOS.
 import Accelerate
 import Vision
 
@@ -48,49 +48,45 @@ final class OutlineFinder: OutlineFinding {
     }
 }
 
-protocol PoseFinding: AnyObject {
-    /// Is the gesture being made in this picture?
-    func pose(in frame: Frame) throws -> Bool
+protocol PalmFinding: AnyObject {
+    /// The open palm in this picture, if someone holds one up.
+    func palm(in frame: Frame) throws -> Palm?
 }
 
-final class HandTracker: PoseFinding {
-    private static let faceMemory = 2.0  // seconds to keep the last face while a hand hides it
+final class HandTracker: PalmFinding {
     private static let sure: Float = 0.3
+    private static let logEvery = 1.0  // seconds
 
-    private let faces = VNDetectFaceRectanglesRequest(), hands = VNDetectHumanHandPoseRequest()
-    private var face: Box?, seen = 0.0
+    private let request = VNDetectHumanHandPoseRequest()
+    private var loggedAt = -Double.infinity
 
     init() {
-        hands.maximumHandCount = 2
+        request.maximumHandCount = 2
     }
 
-    func pose(in frame: Frame) throws -> Bool {
-        let handler = VNImageRequestHandler(cvPixelBuffer: frame.picture)
-        try handler.perform([faces, hands])
+    func palm(in frame: Frame) throws -> Palm? {
+        try VNImageRequestHandler(cvPixelBuffer: frame.picture).perform([request])
         let width = Double(CVPixelBufferGetWidth(frame.picture)), height = Double(CVPixelBufferGetHeight(frame.picture))
-        let found = (faces.results ?? []).map { result in  // Vision counts from the bottom left, in shares of the picture
-            let box = result.boundingBox
-            return Box(x: box.minX * width, y: (1 - box.maxY) * height, w: box.width * width, h: box.height * height)
+        let hands = (request.results ?? []).compactMap { Self.hand($0, width, height) }
+        if let palm = hands.lazy.compactMap({ $0.palm(inPictureOf: height) }).first { return palm }
+        if let missed = hands.first(where: \.isAlmostOpen), frame.time - loggedAt > Self.logEvery {
+            loggedAt = frame.time
+            logger.notice("Not quite an open palm: \(missed.measures(inPictureOf: height), privacy: .public)")
         }
-        if frame.time - seen > Self.faceMemory { face = nil }
-        if let nearest = pickFace(found, previous: face) {
-            face = face?.eased(towards: nearest, by: 0.3) ?? nearest
-            seen = frame.time
-        }
-        guard let face else { return false }
-        return (hands.results ?? []).contains { Self.hand($0, width, height)?.isPose(at: face) ?? false }
+        return nil
     }
 
     private static func hand(_ result: VNHumanHandPoseObservation, _ width: Double, _ height: Double) -> Hand? {
         guard let points = try? result.recognizedPoints(.all) else { return nil }
-        func at(_ joint: VNHumanHandPoseObservation.JointName) -> Point? {
+        func at(_ joint: VNHumanHandPoseObservation.JointName) -> Point? {  // Vision counts from the bottom left, in shares
             guard let point = points[joint], point.confidence >= sure else { return nil }
             return Point(point.x * width, (1 - point.y) * height)
         }
-        guard let wrist = at(.wrist), let thumb = at(.thumbTip), let index = at(.indexTip), let knuckle = at(.middleMCP),
-              let middle = at(.middleTip), let ring = at(.ringTip), let little = at(.littleTip) else { return nil }
-        return Hand(wrist: wrist, thumbTip: thumb, indexTip: index, middleKnuckle: knuckle, middleTip: middle, ringTip: ring,
-                    littleTip: little)
+        guard let wrist = at(.wrist), let index = at(.indexMCP), let middle = at(.middleMCP), let little = at(.littleMCP),
+              let indexTip = at(.indexTip), let middleTip = at(.middleTip), let ringTip = at(.ringTip),
+              let littleTip = at(.littleTip) else { return nil }
+        return Hand(wrist: wrist, indexKnuckle: index, middleKnuckle: middle, littleKnuckle: little, indexTip: indexTip,
+                    middleTip: middleTip, ringTip: ringTip, littleTip: littleTip)
     }
 }
 
@@ -101,15 +97,15 @@ final class HandWatcher: GestureWatching {
 
     var healthy: Bool { wake.withLock { working } }
 
-    init(_ tracker: PoseFinding, hold: Double, report: @escaping (HoldDetector.Event) -> Void) {
+    init(_ tracker: PalmFinding, hold: Double, report: @escaping (HoldDetector.Event) -> Void) {
         var detector = HoldDetector(hold: hold)
         Engine.thread("gesture", .userInitiated) { [self] in
             while let frame = next() {
                 autoreleasepool {
                     do {
-                        let pose = try tracker.pose(in: frame)
+                        let palm = try tracker.palm(in: frame)
                         wake.withLock { working = true }
-                        if let event = detector.update(pose: pose, at: frame.time) { report(event) }
+                        if let event = detector.update(palm: palm, at: frame.time) { report(event) }
                     } catch {
                         if healthy { logger.error("Gesture tracking failed; the hotkey still works: \(error)") }
                         wake.withLock { working = false }

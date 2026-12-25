@@ -114,12 +114,12 @@ They are in `~/.config/slipring/config.toml`. Restart Slipring after a change.
 | `toggle_key` | `"ctrl+opt+x"` | Vanish or appear |
 | `retake_key` | `"ctrl+opt+shift+x"` | New room photo |
 | `mute_key` | `"ctrl+opt+m"` | Mute or unmute your voice, with BlackHole |
-| `hold` | `0.4` | Seconds to hold the gesture, 0.4 to 0.8. Raise it if it ever fires by accident |
+| `hold` | `1.0` | Seconds to hold up an open palm, 0.4 to 2. Raise it if it ever fires by accident |
 | `sounds` | `true` | `false` turns the sound effects off. Only the beep for the room photo stays, and only you hear it |
 | `vanish_sound`, `arrive_sound` | files in `sounds/` | wav, mp3, m4a, aiff or flac; at most 5 seconds are used |
 | `indicator_corner` | `"top-right"` | Where the label sits: `top-left`, `top-right`, `bottom-left` or `bottom-right` |
 | `indicator_monitor` | `"all"` | Or the name of one screen, from **System Settings > Displays** |
-| `camera`, `mic` | `""` | Names as macOS shows them. Empty means the default ones |
+| `camera`, `mic` | `""` | Names as macOS shows them. Empty means the default ones. The camera is easier to choose in Slipring's menu, which needs no restart |
 | `call_audio` | `""` | Empty means BlackHole, if it is installed. `"none"` means the call uses your real mic |
 
 A hotkey is one or more of `ctrl`, `opt`, `shift` and `cmd`, then a letter, a digit or `f1` to `f12`, joined with `+`. `""` turns

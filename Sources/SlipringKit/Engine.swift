@@ -62,6 +62,7 @@ final class Engine {
 
     static let outlineFresh = 0.15  // seconds; an older outline would not fit the body, so fade instead
     static let settled = 1.5        // seconds in which the gesture cannot undo the hotkey, or the other way round
+    static let brief = 0.15         // seconds; a hand that only passes by is not worth a word
     static let seatedShare = 0.03, seatedFor = 3.0
     static let retakePatience = 30.0
     private static let matchEvery = 0.2, watchEvery = 0.5, voiceEvery = 2.0
@@ -83,6 +84,7 @@ final class Engine {
     private var giveUpAt = Double.infinity, hintAt = Double.infinity
     private var changed = false, effectFailed = false
     private var toggled: (by: Trigger, at: Double)?
+    private var hold: Status.Hold?
     private var notice = (text: "", until: -Double.infinity)
     private var voice: Voice
     private var sends: [Double] = []
@@ -175,11 +177,11 @@ final class Engine {
     }
 
     func status() -> Status {
-        let t = now()
+        let t = now(), cameraOK = camera.ok
         // Asked before locking: the output thread must never wait for the sound system or the camera.
         let parts = [sink?.problem ?? "", camera.problem,
                      player.healthy ? "" : "The sound effects do not play right now. Trying again.",
-                     camera.ok ? "" : "No pictures from the camera. Trying again.",
+                     cameraOK ? "" : "No pictures from the camera. Trying again.",
                      watcher.healthy ? "" : "Gesture tracking failed. Use the hotkey.",
                      outlines.healthy ? "" : "Outline tracking failed. Fading instead of blinking."]
         return lock.withLock {
@@ -189,7 +191,13 @@ final class Engine {
             let seconds = sends.count > 1 ? sends.last! - sends[0] : 0
             let fps = seconds > 0 ? Double(sends.count - 1) / seconds : 0
             let state: Status.State = room == nil ? .starting : Status.State(rawValue: machine.state.rawValue)!
-            return Status(state: state, voice: voice, warnings: warnings.filter { !$0.isEmpty }, fps: (fps * 10).rounded() / 10)
+            var status = Status(state: state, voice: voice, warnings: warnings.filter { !$0.isEmpty }, fps: (fps * 10).rounded() / 10)
+            // Only if it will count: see toggle(by:)
+            if let hold, t - hold.from >= Self.brief, state == .present || state == .gone && cameraOK {
+                let tooSoon = toggled.map { $0.by == .hotkey && hold.until - $0.at < Self.settled } ?? false
+                if !tooSoon { status.hold = hold }
+            }
+            return status
         }
     }
 
@@ -210,13 +218,14 @@ final class Engine {
     private func receive(_ event: HoldDetector.Event) {
         guard lock.withLock({ room != nil }) else { return }
         switch event {
-        case .holdStart:
+        case .holdStart(let until):
+            let from = now()
+            lock.withLock { hold = Status.Hold(from: from, until: until) }
             player.play(.hum)
-        case .abandon:
+        case .abandon, .fire:
+            lock.withLock { hold = nil }
             player.stop(.hum)
-        case .fire:
-            player.stop(.hum)
-            toggle(by: .gesture)
+            if event == .fire { toggle(by: .gesture) }
         }
     }
 
@@ -431,6 +440,6 @@ final class Engine {
         watch = ChangeWatch()
         matchedAt = -.infinity
         player.play(.ready)
-        tell(first ? "Room photo taken. You are INVISIBLE. Hold the gesture to appear." : "New room photo taken.")
+        tell(first ? "Room photo taken. You are INVISIBLE. Hold up an open palm to appear." : "New room photo taken.")
     }
 }

@@ -15,11 +15,16 @@ final class Camera: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferD
     private var session: AVCaptureSession?, device: AVCaptureDevice?
     private var timer: DispatchSourceTimer?
 
-    /// An empty name means the camera that the user prefers. Virtual cameras are never used: Slipring would film itself.
-    static func find(_ name: String) throws -> AVCaptureDevice {
+    /// All cameras but the virtual ones, which are never used: Slipring would film itself.
+    static var all: [AVCaptureDevice] {
         let types: [AVCaptureDevice.DeviceType] = [.builtInWideAngleCamera, .external, .continuityCamera]
-        let real = AVCaptureDevice.DiscoverySession(deviceTypes: types, mediaType: .video, position: .unspecified).devices
+        return AVCaptureDevice.DiscoverySession(deviceTypes: types, mediaType: .video, position: .unspecified).devices
             .filter { $0.transportType != Int32(bitPattern: UInt32(kIOAudioDeviceTransportTypeVirtual)) }
+    }
+
+    /// An empty name means the camera that the user prefers.
+    static func find(_ name: String) throws -> AVCaptureDevice {
+        let real = all
         if name.isEmpty {
             let preferred = AVCaptureDevice.systemPreferredCamera
             if let camera = real.first(where: { $0.uniqueID == preferred?.uniqueID }) ?? real.first { return camera }

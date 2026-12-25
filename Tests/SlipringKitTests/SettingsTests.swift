@@ -57,6 +57,37 @@ private func complaint(_ work: () throws -> Void) -> String {
         #expect(try Settings.parse("sounds = true  # all").effects().count == 4)
     }
 
+    @Test(arguments: [
+        ("# mine\nsounds = false\ncamera = \"\"  # none\nmic = \"a\"\n", "# mine\nsounds = false\ncamera = \"Studio Display Camera\"  # none\nmic = \"a\"\n"),
+        ("  camera = \"Old\"\r\nhold = 0.6\r\n", "  camera = \"Studio Display Camera\"\r\nhold = 0.6\r\n"),
+        ("# camera = \"no\"\nhold = 0.6\n", "# camera = \"no\"\nhold = 0.6\n\ncamera = \"Studio Display Camera\"\n"),
+    ]) func onlyTheCameraIsReplaced(before: String, after: String) throws {
+        let folder = try Folder(), file = Settings.file(in: folder.url)
+        try before.write(to: file, atomically: true, encoding: .utf8)
+        try Settings.save(camera: "Studio Display Camera", in: folder.url)
+        #expect(try String(contentsOf: file, encoding: .utf8) == after)
+        #expect(try Settings.load(from: folder.url).camera == "Studio Display Camera")
+        try Settings.save(camera: "", in: folder.url)
+        #expect(try Settings.load(from: folder.url).camera.isEmpty)
+    }
+
+    @Test func aCameraThatCannotBeWrittenChangesNothing() throws {
+        let folder = try Folder(), file = Settings.file(in: folder.url)
+        try "hold = 0.6".write(to: file, atomically: true, encoding: .utf8)
+        #expect(complaint { try Settings.save(camera: "The \"big\" one", in: folder.url) }.contains("big"))
+        #expect(try String(contentsOf: file, encoding: .utf8) == "hold = 0.6")
+    }
+
+    /// Some people keep their settings files in one place, and only a link in ~/.config.
+    @Test func aLinkToTheSettingsStaysALink() throws {
+        let folder = try Folder(), file = Settings.file(in: folder.url), real = folder.url.appending(path: "real.toml")
+        try "camera = \"\"".write(to: real, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(at: file, withDestinationURL: real)
+        try Settings.save(camera: "Desk", in: folder.url)
+        #expect(try String(contentsOf: real, encoding: .utf8) == "camera = \"Desk\"")
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: file.path) == real.path)
+    }
+
     @Test func aFileFromAWindowsEditorIsRead() throws {
         let read = try Settings.parse("# mine\r\nhold = 0.6\r\n\r\ncamera = \"Desk\"\r\n")
         #expect(read.hold == 0.6 && read.camera == "Desk")
@@ -90,7 +121,7 @@ private func complaint(_ work: () throws -> Void) -> String {
     }
 
     @Test(arguments: [
-        ("hold = 2", "hold"), ("hold = \"long\"", "hold"), ("hold = true", "hold"), ("hold = nan", "hold"),
+        ("hold = 3", "hold"), ("hold = \"long\"", "hold"), ("hold = true", "hold"), ("hold = nan", "hold"),
         ("indicator_corner = \"middle\"", "indicator_corner"), ("indicator_corner = 1", "indicator_corner"),
         ("sounds = 1", "sounds"), ("sounds = \"false\"", "sounds"), ("camera = 3", "camera"), ("volume = 3", "volume"),
         ("mic = \"\"\nhold = = 3", "line 2"), ("mic", "line 1"), ("mic = \"open", "line 1"), ("[slipring]", "line 1"),
@@ -101,16 +132,16 @@ private func complaint(_ work: () throws -> Void) -> String {
     }
 
     @Test func theHoldHasLimits() throws {
-        for good in [0.4, 0.55, 0.8] { #expect(try Settings.parse("hold = \(good)").hold == good) }
-        for bad in ["0.39", "0.81", "-0.5", "0"] {
+        for good in [0.4, 1.0, 2.0] { #expect(try Settings.parse("hold = \(good)").hold == good) }
+        for bad in ["0.39", "2.01", "-0.5", "0"] {
             let message = complaint { _ = try Settings.parse("hold = \(bad)") }
-            #expect(message.contains("0.4 to 0.8"))
+            #expect(message.contains("0.4 to 2"))
         }
     }
 
     @Test func withoutAFileTheDefaultsCount() throws {
         let folder = try Folder(), settings = try Settings.load(from: folder.url)
-        #expect(settings.hold == 0.4 && settings.vanishSound.isEmpty)
+        #expect(settings.hold == 1 && settings.vanishSound.isEmpty)
         #expect(try settings.effects(in: folder.url)[.vanish] == Sounds.vanish())
     }
 
@@ -130,7 +161,7 @@ private func complaint(_ work: () throws -> Void) -> String {
             #expect(read.count == original.count)
             #expect(loudest(zip(read, original).map { $0 - $1 }) < 0.001)  // 16 bits on disk
         }
-        #expect(effects[.hum] == Sounds.hum(seconds: 0.4) && effects[.ready] == Sounds.ready())
+        #expect(effects[.hum] == Sounds.hum(seconds: 1) && effects[.ready] == Sounds.ready())
     }
 
     @Test func createLeavesExistingFilesAlone() throws {
@@ -196,7 +227,7 @@ private func complaint(_ work: () throws -> Void) -> String {
 
 @Suite struct SoundsTests {
     @Test(arguments: [
-        (.vanish, 1, 0.7), (.arrive, 0.9, 0.7), (.ready, 0.35, 0.4), (.hum, 0.4, 0.2),
+        (.vanish, 1, 0.7), (.arrive, 0.9, 0.7), (.ready, 0.35, 0.4), (.hum, 1, 0.2),
     ] as [(Effect, Double, Float)])
     func eachEffectIsClean(effect: Effect, seconds: Double, peak: Float) throws {
         let sound = try #require(Settings().effects()[effect])  // without a file in the settings: the built-in ones

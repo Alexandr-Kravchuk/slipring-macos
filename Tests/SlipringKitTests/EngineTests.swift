@@ -206,18 +206,18 @@ private final class Rig {
 
     @Test func theGestureHumsThenToggles() {
         let rig = Rig().ready()
-        rig.watcher.report(.holdStart)
+        rig.watcher.report(.holdStart(until: 200))
         #expect(rig.player.playing == [.hum])
         rig.watcher.report(.abandon)
         #expect(rig.player.playing.isEmpty && rig.state == .gone)
-        rig.watcher.report(.holdStart)
+        rig.watcher.report(.holdStart(until: 200))
         rig.watcher.report(.fire)
         #expect(rig.player.playing.isEmpty && rig.state == .arriving)
     }
 
     @Test func theGestureDoesNothingBeforeThePhoto() {
         let rig = Rig()
-        rig.watcher.report(.holdStart)
+        rig.watcher.report(.holdStart(until: 200))
         rig.watcher.report(.fire)
         #expect(rig.player.played.isEmpty && rig.state == .starting)
     }
@@ -330,32 +330,67 @@ private final class Rig {
         #expect(rig.engine.mute(false) && rig.engine.status().voice.link == .live)
     }
 
-    /// The real loop and threads, with gesture tracking that takes a third of a second.
+    @Test func theHoldIsShownOnlyWhenItWillCount() throws {
+        let rig = Rig()
+        func hold(after wait: Double) -> Status.Hold? {
+            rig.watcher.report(.holdStart(until: rig.clock + 1))
+            defer { rig.watcher.report(.abandon) }
+            rig.clock += wait
+            return rig.engine.status().hold
+        }
+        #expect(hold(after: 0.3) == nil)  // no room photo yet
+        _ = rig.present()
+        #expect(hold(after: 0.1) == nil)  // a hand that only passes by
+        let shown = try #require(hold(after: 0.25))
+        #expect(abs(shown.share(at: rig.clock) - 0.25) < 0.001 && shown.share(at: rig.clock + 9) == 1)
+        #expect(rig.engine.status().hold == nil && rig.engine.status().holdHint.contains("vanish"))
+
+        #expect(rig.engine.toggle())
+        #expect(hold(after: 0.2) == nil)  // mid-blink
+        rig.run(6)
+        #expect(rig.state == .gone && hold(after: 0.2) == nil)  // so soon after the hotkey it is ignored
+        rig.run(40)
+        #expect(hold(after: 0.2) != nil && rig.engine.status().holdHint.contains("appear"))
+    }
+
+    /// The real loop and threads, with gesture tracking that does not come back.
     @Test func slowGestureTrackingDoesNotSlowTheOutput() throws {
         final class Sink: PictureSink {
-            var problem = "", times: [Double] = []
-            func send(_ picture: Picture) { times.append(ProcessInfo.processInfo.systemUptime) }
+            let problem = "", enough = DispatchSemaphore(value: 0)
+            var sent = 0
+            func send(_ picture: Picture) {
+                sent += 1
+                if sent == 30 { enough.signal() }
+            }
         }
-        final class Slow: PoseFinding {
-            func pose(in frame: Frame) -> Bool {
-                Thread.sleep(forTimeInterval: 0.33)
-                return false
+        final class Stuck: PalmFinding {
+            let asked = DispatchSemaphore(value: 0), released = DispatchSemaphore(value: 0)
+            func palm(in frame: Frame) -> Palm? {
+                asked.signal()
+                released.wait()
+                released.signal()
+                return nil
             }
         }
         final class Live: FrameSource {
-            let ok = true, problem = "", start = CACurrentMediaTime()
+            let ok = true, problem = ""
             var latest: Frame? { Frame(picture: Camera.seated, time: CACurrentMediaTime()) }
             func lock() {}
         }
-        let sink = Sink()
+        let sink = Sink(), stuck = Stuck(), ended = DispatchSemaphore(value: 0)
         let engine = try Engine(camera: Live(), outlines: Outlines(), blink: Blink(), player: Player(), sink: sink) {
-            HandWatcher(Slow(), hold: 0.4, report: $0)
+            HandWatcher(stuck, hold: 0.4, report: $0)
         }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { engine.stop() }
-        engine.run()
-        // Waiting for the tracking would give 6 pictures. A busy machine misses some of the 60, so the exact rate is
-        // measured by `slipring rehearse`, not here.
-        let sent = sink.times.count
-        #expect((20...64).contains(sent))
+        Engine.thread("test", .userInitiated) {
+            engine.run()
+            ended.signal()
+        }
+        #expect(stuck.asked.wait(timeout: .now() + 60) == .success)
+        // 30 more pictures while the tracking is stuck. How fast they come is measured by `slipring rehearse`, since a
+        // busy machine says nothing about it.
+        #expect(sink.enough.wait(timeout: .now() + 60) == .success)
+        stuck.released.signal()
+        engine.stop()
+        #expect(ended.wait(timeout: .now() + 60) == .success)
     }
 }

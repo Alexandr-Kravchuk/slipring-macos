@@ -16,7 +16,7 @@ struct Settings {
     }
 
     var sounds = true, vanishSound = "", arriveSound = ""
-    var hold = 0.4
+    var hold = 1.0
     var corner = Corner.topRight
     var monitor = "all"
     var camera = "", mic = "", callAudio = ""
@@ -37,15 +37,15 @@ struct Settings {
     vanish_sound = "sounds/vanish.wav"
     arrive_sound = "sounds/arrive.wav"
 
-    # Seconds to hold the gesture, 0.4 to 0.8. Raise it if it ever fires by accident.
-    hold = 0.4
+    # Seconds to hold up an open palm, 0.4 to 2. Raise it if it ever fires by accident.
+    hold = 1.0
 
     # Where the INVISIBLE label sits: \(Corner.allCases.map(\.rawValue).joined(separator: ", "))
     indicator_corner = "top-right"
     # Which screen shows it: "all", or a name from System Settings > Displays, such as the one you never share
     indicator_monitor = "all"
 
-    # Names as macOS shows them. Empty means the default camera and microphone.
+    # Names as macOS shows them. Empty means the default camera and microphone. The camera is also in Slipring's menu.
     camera = ""
     mic = ""
     # The loopback device that carries your voice and the sounds into the call. Empty means BlackHole, if it is
@@ -83,6 +83,22 @@ struct Settings {
         return try parse(text)
     }
 
+    /// Writes another camera into the file. Everything else in it stays as it is.
+    static func save(camera: String, in folder: URL = folder) throws {
+        guard !camera.contains(where: { $0 == "\"" || $0.isNewline }) else {
+            throw SetupError("The settings file cannot hold the camera name \(camera)")
+        }
+        let path = file(in: folder).resolvingSymlinksInPath()  // or a link to a file elsewhere would be replaced
+        guard let old = try? String(contentsOf: path, encoding: .utf8) else { throw SetupError("\(path.path) cannot be read as text.") }
+        let line = #/^([ \t]*camera[ \t]*=[ \t]*)"[^"\n]*"/#.anchorsMatchLineEndings()
+        var new = old.replacing(line) { "\($0.1)\"\(camera)\"" }
+        if old.firstMatch(of: line) == nil { new += "\ncamera = \"\(camera)\"\n" }
+        _ = try parse(new)
+        do { try new.write(to: path, atomically: true, encoding: .utf8) } catch {
+            throw SetupError("\(path.path) cannot be written: \(error.localizedDescription)")
+        }
+    }
+
     /// Reads the part of TOML that the settings use: `key = "text"`, `key = number` and `key = true`, with comments.
     static func parse(_ text: String) throws -> Settings {
         var settings = Settings()
@@ -104,8 +120,8 @@ struct Settings {
             "toggle_key": \.toggleKey, "retake_key": \.retakeKey, "mute_key": \.muteKey,
         ]
         if key == "hold" {
-            guard let value = number.flatMap(Double.init), (0.4...0.8).contains(value) else {
-                throw SetupError("hold: must be a number from 0.4 to 0.8, not \(number ?? "text")")
+            guard let value = number.flatMap(Double.init), (0.4...2).contains(value) else {
+                throw SetupError("hold: must be a number from 0.4 to 2, not \(number ?? "text")")
             }
             hold = value
             return

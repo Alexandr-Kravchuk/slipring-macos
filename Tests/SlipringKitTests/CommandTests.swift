@@ -122,6 +122,29 @@ private final class Part: FrameSource, OutlineFinding, GestureWatching, EffectPl
         #expect(try !controls.use(Part().engine(voice: .live)))
     }
 
+    @Test func anotherCameraMeansStartingOver() throws {
+        let controls = Controls {}, first = try Part().engine(voice: .live)
+        #expect(controls.use(first) && controls.takeNextCamera() == nil)
+        controls.change(camera: "Desk")
+        first.run()  // ends at once
+        #expect(controls.status.state == .starting && !controls.answer("toggle").ok)
+        #expect(!controls.use(try Part().engine(voice: .live)))  // it still has the old camera
+        #expect(controls.takeNextCamera() == "Desk" && controls.takeNextCamera() == nil)
+        #expect(controls.use(try Part().engine(voice: .live)))
+        controls.change(camera: "")
+        controls.stop()
+        #expect(controls.takeNextCamera() == nil)  // quitting wins
+    }
+
+    @Test func theCameraMenuTicksTheOneInUse() {
+        func ticked(_ chosen: String) -> [String] {
+            App.cameraItems(["Built-in", "Desk"], preferred: "Desk", chosen: chosen).filter { $0.state == .on }.map(\.title)
+        }
+        #expect(App.cameraItems(["Built-in", "Desk"], preferred: "Desk", chosen: "").map(\.title) == ["Default (Desk)", "Built-in", "Desk"])
+        #expect(ticked("") == ["Default (Desk)"] && ticked("Desk") == ["Desk"] && ticked("Gone").isEmpty)
+        #expect(App.cameraItems([], preferred: nil, chosen: "").map(\.title) == ["Default"])
+    }
+
     @Test func muteAndUnmute() throws {
         let controls = Controls {}
         #expect(try controls.use(Part().engine(voice: .live)))
@@ -184,6 +207,16 @@ private final class Part: FrameSource, OutlineFinding, GestureWatching, EffectPl
         #expect(Label.origin(of: size, in: area, .topRight) == CGPoint(x: -316, y: 724))
         #expect(Label.origin(of: size, in: area, .bottomLeft) == CGPoint(x: -1904, y: -184))
         #expect(Label.origin(of: size, in: area, .bottomRight) == CGPoint(x: -316, y: -184))
+    }
+
+    @MainActor @Test func theBarNeedsRoomOnlyDuringAHold() {
+        let box = LabelBox()
+        box.set("INVISIBLE", [], calm: false)
+        let usual = box.fittingSize
+        box.set("INVISIBLE", [], calm: false, hint: "Hold still to appear")
+        #expect(box.fittingSize.height > usual.height + 25 && box.fittingSize.width >= 276)
+        box.set("INVISIBLE", [], calm: false)
+        #expect(box.fittingSize == usual)
     }
 }
 

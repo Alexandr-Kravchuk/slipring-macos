@@ -1,19 +1,19 @@
 # Slipring for macOS
 
-**Teleport out of your Microsoft Teams calls**, or any other video call. Touch two fingers to your forehead, hold for 0.4 seconds, and you vanish in a flash.
+**Teleport out of your Microsoft Teams calls**, or any other video call. Hold an open palm up to the camera for a second, and you vanish in a flash.
 Your chair is empty, but everyone can still hear you. Do it again to come back.
 
-![A drawn figure at a desk touches two fingers to the temple, turns into a white flash and is gone, then comes back the same way](docs/media/demo.webp)
+![A drawn figure at a desk holds up an open palm, turns into a white flash and is gone, then comes back the same way](docs/media/demo.webp)
 
 *A drawing, put through Slipring's real effect code. The effect has bright flashes.*
 
 This is an unofficial native macOS port of [Slipring](https://github.com/AhsanAyaz/slipring) by Muhammad Ahsan Ayaz, which
 runs on Linux with an NVIDIA card. The idea, the look, the sounds and the rules come from there; the code here is new, in Swift.
 
-- **Gesture or hotkey** to vanish and appear
+- **Gesture or hotkey** to vanish and appear. A bar on your own screen fills up while you hold the gesture, so you see it coming
 - **Your outline, not a box:** a body-shaped flash, tracked live
 - **Your voice stays live** while you are gone, and a label on your own screen keeps reminding you
-- **Nothing to download but the app:** the models that find you, your face and your hand are part of macOS
+- **Nothing to download but the app:** the models that find you and your hand are part of macOS
 - **Everything stays on your Mac.** Slipring has no network code, and writes no pictures to disk
 
 ## Will it work for me?
@@ -49,22 +49,28 @@ You start invisible. **Your mic is live the whole time.**
 Other apps that let you choose a camera, such as Google Meet and Zoom, are set up in the same way.
 
 ## Controls
-Everything is in the menu bar too.
+Everything is in the menu bar too, and so is the choice of the **camera**. Another camera needs a new room photo, so Slipring starts
+over: step out of the picture once more.
 
 | | | |
 |---|---|---|
-| Two fingertips together at the forehead or temple, held 0.4 s | | Vanish or appear |
+| An open palm towards the camera, fingers up, held still for a second | | Vanish or appear |
 | `slipring toggle` | ⌃⌥X | The same, even if the gesture is not seen |
 | `slipring retake` | ⌃⌥⇧X | New room photo; 30 seconds to step out |
 | `slipring mute` | ⌃⌥M | Mute or unmute your voice; the effects are still heard. Needs BlackHole |
 | `slipring status` | | What is happening now |
 | `slipring quit` | | Stop |
 
+Waving does nothing: the hand has to stay in one place. Holding up a hand to ask for the floor does count, so use the button in the
+call for that. Zoom and Google Meet can react to a raised hand themselves; leave that off.
+
 **Show Preview** in the menu shows exactly what the call sees.
 
 ## If something goes wrong
 - **Slipring stops during a call:** the call keeps your voice, and the label says so. Choose your real camera, or start Slipring again.
 - **You quit Slipring during a call:** that ends the BlackHole voice as well. Choose your real mic in the call first.
+- **The palm does nothing:** no bar on your screen means that Slipring does not see an open palm. Show all of the hand, wrist
+  included, with the fingers up and at most an arm's length in front of you. The hotkey always works.
 - **No beep after stepping out:** after 12 seconds, the label says what is in the way and where in the picture.
 - **You moved something, or the light changed a lot:** take a new room photo.
 - **The label asks to turn off Portrait, Background or Reactions:** macOS adds these to every camera picture, and they spoil the
@@ -79,8 +85,10 @@ Version 0.1 is new. This is how far it has come:
 
 - **With a video in place of the camera**, on macOS 27.2.1 with an Apple M5 Pro: 30 pictures a second, and no person in any of the
   100 pictures per run that were checked because nobody may be in them. That is a sample, not a proof.
-- **The gesture**, on one short video of one person: 4 of 5 were seen, and none where there was none. The hotkey always works.
-- **Microsoft Teams** 26334 for Mac, with a real camera: one person tried it in the preview of Teams, and it worked.
+- **The gesture**, with a drawn hand in a video: all were seen, and waving did nothing. In a short video of one person who never
+  showed an open palm, none was seen. **Nobody has tried it with a real hand yet.** The hotkey always works.
+- **Microsoft Teams** 26334 for Mac, with a real camera: one person tried it in the preview of Teams, and it worked. That was
+  before the gesture became a palm.
 - **Not yet:** a whole call, how often the gesture is seen in front of a real camera, and the voice through BlackHole. Nobody has
   tried the app on macOS 26 or older.
 
@@ -88,7 +96,7 @@ Did you try it? [Tell how it went](https://github.com/Alexandr-Kravchuk/slipring
 
 ## How it works
 ```
-camera ──> outline, face and hand (Vision) ──> effect (Metal) ──> OBS Virtual Camera ──> the call
+camera ──> outline and hand (Vision) ──> effect (Metal) ──> OBS Virtual Camera ──> the call
 mic ─────> companion process ──> BlackHole ──> the call
                     effects ───────^   also played to you
 ```
