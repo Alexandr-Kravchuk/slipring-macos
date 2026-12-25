@@ -340,7 +340,7 @@ private final class Rig {
         }
         #expect(hold(after: 0.3) == nil)  // no room photo yet
         _ = rig.present()
-        #expect(hold(after: 0.1) == nil)  // a hand that only passes by
+        #expect(hold(after: 1.5) == nil)  // no news for too long: the bar must not stay
         let shown = try #require(hold(after: 0.25))
         #expect(abs(shown.share(at: rig.clock) - 0.25) < 0.001 && shown.share(at: rig.clock + 9) == 1)
         #expect(rig.engine.status().hold == nil && rig.engine.status().holdHint.contains("vanish"))

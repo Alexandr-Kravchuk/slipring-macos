@@ -61,8 +61,9 @@ over: step out of the picture once more.
 | `slipring status` | | What is happening now |
 | `slipring quit` | | Stop |
 
-Waving does nothing: the hand has to stay in one place. Holding up a hand to ask for the floor does count, so use the button in the
-call for that. Zoom and Google Meet can react to a raised hand themselves; leave that off.
+The hand has to be still, so waving does not count. Holding up a hand to ask for the floor does, so use the button in the call for
+that. [Zoom](https://it.cornell.edu/zoom/gesture-recognition-zoom) and
+[Google Meet](https://support.google.com/meet/answer/10159750) can react to a raised hand themselves; leave that off.
 
 **Show Preview** in the menu shows exactly what the call sees.
 
@@ -85,8 +86,9 @@ Version 0.1 is new. This is how far it has come:
 
 - **With a video in place of the camera**, on macOS 27.2.1 with an Apple M5 Pro: 30 pictures a second, and no person in any of the
   100 pictures per run that were checked because nobody may be in them. That is a sample, not a proof.
-- **The gesture**, with a drawn hand in a video: all were seen, and waving did nothing. In a short video of one person who never
-  showed an open palm, none was seen. **Nobody has tried it with a real hand yet.** The hotkey always works.
+- **The gesture**, only with a drawn hand put into a video: held up 7 times and seen 7 times, and never while it waved. In 15 seconds of
+  video of one person who did not show an open palm, none was seen. **Nobody has tried it with a real hand yet.** The hotkey always
+  works.
 - **Microsoft Teams** 26334 for Mac, with a real camera: one person tried it in the preview of Teams, and it worked. That was
   before the gesture became a palm.
 - **Not yet:** a whole call, how often the gesture is seen in front of a real camera, and the voice through BlackHole. Nobody has

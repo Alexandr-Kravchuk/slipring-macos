@@ -6,7 +6,7 @@ typealias Point = SIMD2<Double>
 
 /// An open hand that is turned towards the camera.
 struct Palm: Equatable {
-    var centre: Point
+    var tip: Point    // of the middle finger: the part that moves the most when a hand waves, however it does that
     var size: Double  // from the wrist to the knuckle of the middle finger
 }
 
@@ -28,7 +28,7 @@ struct Hand {
         let facing = width > 0.45
         let upright = height > 0.75  // 40 degrees off, at most
         let near = size > 0.07 * pictureHeight  // about 1.5 m away, with a usual webcam
-        return straight && facing && upright && near ? Palm(centre: middleKnuckle, size: size) : nil
+        return straight && facing && upright && near ? Palm(tip: middleTip, size: size) : nil
     }
 
     /// Three fingers are straight, so this may have been meant as the gesture.
@@ -42,21 +42,22 @@ struct Hand {
     }
 }
 
-/// Counts how long the palm is held. It has to stay where it is, so that waving or talking with the hands does nothing.
+/// Counts how long the palm is held. It has to stay where it is, so that waving or talking with the hands does not count.
 struct HoldDetector {
     enum Event: Equatable {
-        case holdStart(until: Double)  // the time at which it will count
+        case holdStart(until: Double)  // the time at which it will count. Not sent for a hand that only passes by
         case fire, abandon
     }
 
     static let gap = 0.5      // seconds without any picture after which a hold starts over
     static let dropout = 0.1  // seconds a detection may flicker without ending the hold
     static let rearm = 0.5    // seconds the hand must be away before the gesture counts again
-    static let still = 0.5    // how far the hand may move during a hold, in palms
+    static let still = 0.5    // how far the fingertip may move during a hold, in palms
+    static let brief = 0.15   // seconds before a hold is worth a word
     private static let tiny = 1e-6
 
     let hold: Double
-    private var start: (time: Double, palm: Palm)?
+    private var start: (time: Double, low: Point, high: Point, told: Bool)?  // `low` and `high`: where the fingertip has been
     private var last = 0.0
     private var fired = false
 
@@ -66,30 +67,38 @@ struct HoldDetector {
 
     mutating func update(palm: Palm?, at t: Double) -> Event? {
         guard let palm else {
-            guard start != nil else { return nil }
+            guard let begun = start else { return nil }
             let away = t - last
             if fired && away >= Self.rearm - Self.tiny {
                 start = nil
                 fired = false
             } else if !fired && away > Self.dropout + Self.tiny {
                 start = nil
-                return .abandon
+                return begun.told ? .abandon : nil
             }
             return nil
         }
         defer { last = t }
-        guard let begun = start, fired || t - last <= Self.gap else {
-            start = (t, palm)
-            return .holdStart(until: t + hold)
+        guard var begun = start, fired || t - last <= Self.gap else {
+            let told = start?.told ?? false
+            start = (t, palm.tip, palm.tip, false)
+            return told ? .abandon : nil
         }
         if fired { return nil }
-        if distance(palm.centre, begun.palm.centre) > Self.still * begun.palm.size {
-            start = nil  // the next picture begins a new hold
-            return .abandon
+        begun.low = min(begun.low, palm.tip)
+        begun.high = max(begun.high, palm.tip)
+        if distance(begun.low, begun.high) > Self.still * palm.size {
+            start = (t, palm.tip, palm.tip, false)
+            return begun.told ? .abandon : nil
         }
+        defer { start = begun }
         if t - begun.time >= hold - Self.tiny {
             fired = true
             return .fire
+        }
+        if !begun.told && t - begun.time >= Self.brief - Self.tiny {
+            begun.told = true
+            return .holdStart(until: begun.time + hold)
         }
         return nil
     }

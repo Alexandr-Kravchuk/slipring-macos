@@ -31,7 +31,7 @@ private extension Hand {
 
 @Suite struct PalmTests {
     @Test func anOpenHandOnEitherSide() {
-        #expect(hand().palm(inPictureOf: 1080) == Palm(centre: Point(900, 600), size: 200 + 1e-6))
+        #expect(hand().palm(inPictureOf: 1080) == Palm(tip: Point(900, 430), size: 200 + 1e-6))
         #expect(hand().moved { Point(1920 - $0.x, $0.y) }.isPalm)
     }
 
@@ -68,7 +68,7 @@ private extension Hand {
     @Test func macOSFindsADrawnPalm() throws {
         func found(_ sign: String) throws -> Palm? { try HandTracker().palm(in: Frame(picture: drawn(sign), time: 0)) }
         let palm = try #require(try found("✋🏻"))
-        #expect((100...400).contains(palm.size) && (600...1300).contains(palm.centre.x))
+        #expect((100...400).contains(palm.size) && (600...1300).contains(palm.tip.x))
         #expect(try found("👍🏻") == nil && found("✌🏻") == nil && found("🏠") == nil)
     }
 
@@ -91,7 +91,7 @@ private extension Hand {
 }
 
 @Suite struct HoldTests {
-    private let palm = Palm(centre: Point(900, 600), size: 200)
+    private let palm = Palm(tip: Point(900, 430), size: 200)
 
     /// Each segment is a palm, or none, for some seconds.
     private func run(_ segments: [(Bool, Double)], hold: Double = 0.4, rate: Double = 30,
@@ -99,7 +99,7 @@ private extension Hand {
         var detector = HoldDetector(hold: hold), tick = 0, events: [(HoldDetector.Event, Double)] = []
         for (up, seconds) in segments {
             for _ in 0..<Int((seconds * rate).rounded()) {
-                let t = Double(tick) / rate, here = Palm(centre: palm.centre + moving(t), size: palm.size)
+                let t = Double(tick) / rate, here = Palm(tip: palm.tip + moving(t), size: palm.size)
                 if let event = detector.update(palm: up ? here : nil, at: t) { events.append((event, t)) }
                 tick += 1
             }
@@ -109,6 +109,11 @@ private extension Hand {
 
     @Test func firesOncePerHold() {
         #expect(run([(false, 1), (true, 2)]).map(\.event) == [.holdStart(until: 1.4), .fire])
+    }
+
+    @Test func aHandThatPassesByIsNotMentioned() {
+        #expect(run([(true, 0.1), (false, 1)]).isEmpty)
+        #expect(run([(true, 1)]).map(\.at)[0] > 0.14)
     }
 
     @Test func aShortHoldIsAbandoned() {
@@ -135,6 +140,16 @@ private extension Hand {
         #expect(run([(true, 5)], hold: 1) { Point(400 * $0, 0) }.contains { $0.event == .fire } == false)
     }
 
+    /// The elbow rests on the desk, and only the hand rocks from side to side.
+    @Test(arguments: [10.0, 15, 25, 35], [0.7, 1.5, 3]) func wavingFromTheWristDoesNothing(degrees: Double, perSecond: Double) {
+        var detector = HoldDetector(hold: 1), fired = false
+        for tick in 0..<150 {
+            let t = Double(tick) / 30, palm = hand().turned(degrees * sin(t * 2 * .pi * perSecond)).palm(inPictureOf: 1080)
+            if detector.update(palm: palm, at: t) == .fire { fired = true }
+        }
+        #expect(!fired)
+    }
+
     @Test func aHandIsNeverPerfectlyStill() {
         let events = run([(true, 1.5)], hold: 1) { Point(25 * sin($0 * 40), 25 * cos($0 * 31)) }
         #expect(events.map(\.event) == [.holdStart(until: 1), .fire])
@@ -143,9 +158,9 @@ private extension Hand {
     @Test func aGapWithoutPicturesRestartsTheHold() {
         var detector = HoldDetector(hold: 0.4)
         func hold(_ t: Double) -> HoldDetector.Event? { detector.update(palm: palm, at: t) }
-        #expect(hold(0) == .holdStart(until: 0.4))
-        #expect(hold(5) == .holdStart(until: 5.4))  // nothing is known about the time between
-        #expect(hold(5.3) == nil)
+        #expect(hold(0) == nil && hold(0.2) == .holdStart(until: 0.4))
+        #expect(hold(5) == .abandon)  // nothing is known about the time between
+        #expect(hold(5.3) == .holdStart(until: 5.4))
         #expect(hold(5.4) == .fire)
     }
 }

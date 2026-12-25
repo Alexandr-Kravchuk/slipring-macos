@@ -119,7 +119,7 @@ They are in `~/.config/slipring/config.toml`. Restart Slipring after a change.
 | `vanish_sound`, `arrive_sound` | files in `sounds/` | wav, mp3, m4a, aiff or flac; at most 5 seconds are used |
 | `indicator_corner` | `"top-right"` | Where the label sits: `top-left`, `top-right`, `bottom-left` or `bottom-right` |
 | `indicator_monitor` | `"all"` | Or the name of one screen, from **System Settings > Displays** |
-| `camera`, `mic` | `""` | Names as macOS shows them. Empty means the default ones. The camera is easier to choose in Slipring's menu, which needs no restart |
+| `camera`, `mic` | `""` | Names as macOS shows them. Empty means the default ones. The camera is easier to choose in Slipring's menu: no restart, only a new room photo |
 | `call_audio` | `""` | Empty means BlackHole, if it is installed. `"none"` means the call uses your real mic |
 
 A hotkey is one or more of `ctrl`, `opt`, `shift` and `cmd`, then a letter, a digit or `f1` to `f12`, joined with `+`. `""` turns

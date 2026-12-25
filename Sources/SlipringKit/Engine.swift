@@ -62,7 +62,6 @@ final class Engine {
 
     static let outlineFresh = 0.15  // seconds; an older outline would not fit the body, so fade instead
     static let settled = 1.5        // seconds in which the gesture cannot undo the hotkey, or the other way round
-    static let brief = 0.15         // seconds; a hand that only passes by is not worth a word
     static let seatedShare = 0.03, seatedFor = 3.0
     static let retakePatience = 30.0
     private static let matchEvery = 0.2, watchEvery = 0.5, voiceEvery = 2.0
@@ -193,7 +192,7 @@ final class Engine {
             let state: Status.State = room == nil ? .starting : Status.State(rawValue: machine.state.rawValue)!
             var status = Status(state: state, voice: voice, warnings: warnings.filter { !$0.isEmpty }, fps: (fps * 10).rounded() / 10)
             // Only if it will count: see toggle(by:)
-            if let hold, t - hold.from >= Self.brief, state == .present || state == .gone && cameraOK {
+            if let hold, t < hold.until + 0.3, state == .present || state == .gone && cameraOK {
                 let tooSoon = toggled.map { $0.by == .hotkey && hold.until - $0.at < Self.settled } ?? false
                 if !tooSoon { status.hold = hold }
             }
