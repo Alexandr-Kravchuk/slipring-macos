@@ -1,6 +1,7 @@
 # Setup
 
-You need macOS 14 or later, and Xcode or Apple's Command Line Tools (`xcode-select --install`) with Swift 6.
+You need macOS 14 or later, and Xcode 26.6 or later, or the same version of Apple's Command Line Tools
+(`xcode-select --install`).
 
 ## Build and install
     git clone https://github.com/Alexandr-Kravchuk/slipring-macos && cd slipring-macos
@@ -86,7 +87,8 @@ With noise suppression off, the others also hear more of your room.
   can no longer rely on hiding a window from screen sharing.
 
 ## Permissions
-macOS asks for the **camera**, and for the **microphone** only if you use BlackHole. If you said no, change it in
+macOS asks for the **camera**, and for the **microphone** if you use BlackHole. It may also ask for the microphone if your speaker
+has one, as headsets do; without BlackHole, Slipring never listens to it. If you said no, change it in
 **System Settings > Privacy & Security**, under **Camera** and **Microphone**.
 
 ### Asked again after every update?

@@ -201,6 +201,15 @@ private final class Streams {
         output.order(.ready, play: true)  // unknown to this output, as for the call
         #expect(!output.healthy)
     }
+
+    /// The picture is worth more than the sound, so this must not keep Slipring from starting.
+    @Test func withoutSoundThePlayerIsThereButNotHealthy() {
+        let gone = AudioDevice(id: 0xFFFF_FFF0, uid: "gone", name: "Gone", inputs: 0, outputs: 1)
+        let player = Player([SoundOutput([.vanish: [0.1]]) { gone }])
+        player.play(.vanish)
+        #expect(!player.healthy)
+        player.close()
+    }
 }
 
 private final class Link: VoiceLinking {

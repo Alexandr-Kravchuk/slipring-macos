@@ -171,7 +171,7 @@ final class App: NSObject, NSApplicationDelegate {
         undo.append(call.stop)
         let blink = try Blink()
         if controls.stopped { return }  // the companion may take seconds to start and to end again
-        let player = try Player(effects: effects, call: loopback)
+        let player = Player(effects: effects, call: loopback)
         undo.append(player.close)
         // Last: until here, a problem leaves the voice alone that a crashed Slipring left running
         let companion = try Companion(mic: mic, loopback: loopback, settings: settings)

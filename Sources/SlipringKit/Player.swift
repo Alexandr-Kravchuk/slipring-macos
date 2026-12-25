@@ -13,18 +13,21 @@ final class Player: EffectPlaying {
     private let timer: DispatchSourceTimer
 
     /// `call` is the loopback device that the call listens to, if there is one.
-    convenience init(effects: [Effect: [Float]], call: AudioDevice?) throws {
+    convenience init(effects: [Effect: [Float]], call: AudioDevice?) {
         let user = SoundOutput(effects) {  // never the loopback device: the call would hear what is only for the user
             AudioDevice.defaultOutput.flatMap { $0.uid == call?.uid ? nil : $0 }
         }
         let forCall = call.map { call in SoundOutput(effects.filter { $0.key != .ready }) { AudioDevice.with(uid: call.uid) } }
-        try self.init([user, forCall].compactMap { $0 })
+        self.init([user, forCall].compactMap { $0 })
     }
 
-    init(_ outputs: [SoundOutput]) throws {
+    /// Does not fail without sound: the picture is worth more. `healthy` tells.
+    init(_ outputs: [SoundOutput]) {
         self.outputs = outputs
         timer = DispatchSource.makeTimerSource(queue: queue)
-        try outputs.forEach { try $0.follow() }
+        for output in outputs {
+            do { try output.follow() } catch { logger.error("\(error)") }
+        }
         timer.schedule(deadline: .now() + Self.checkEvery, repeating: Self.checkEvery)
         timer.setEventHandler { [outputs] in
             for output in outputs {

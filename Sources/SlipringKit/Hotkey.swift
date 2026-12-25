@@ -51,7 +51,7 @@ final class Hotkeys {
         let id = UInt32(actions.count + 1)
         var reference: EventHotKeyRef?
         let result = RegisterEventHotKey(hotkey.code, hotkey.modifiers, EventHotKeyID(signature: 0x534C_5052, id: id),
-                                         GetApplicationEventTarget(), 0, &reference)
+                                         GetApplicationEventTarget(), OptionBits(kEventHotKeyExclusive), &reference)
         guard result == noErr else { return false }
         actions[id] = action
         return true

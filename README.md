@@ -19,10 +19,10 @@ runs on Linux with an NVIDIA card. The idea, the look, the sounds and the rules 
 ## Will it work for me?
 | Needed | Notes |
 |---|---|
-| macOS 14 or later | Built and tested on macOS 27 with an Apple M5 Pro. An older or Intel Mac may be too slow for the flash |
+| macOS 14 or later | See [what has been tested](#what-has-been-tested). An older or Intel Mac may be too slow for the flash |
 | [OBS Studio](https://obsproject.com) 30 or later | Only for its virtual camera. macOS accepts virtual cameras from registered developers only, so Slipring borrows this one. OBS does not have to run |
 | Permission to add a camera extension | A company that manages your Mac may forbid it; ask your IT department |
-| Xcode 16 or later, or its Command Line Tools | There is no ready-made app yet: you build it, which takes about a minute |
+| Xcode 26.6 or later, or its Command Line Tools | There is no ready-made app yet: you build it, which takes about a minute |
 | [BlackHole](https://existential.audio/blackhole/), optional | Lets the call hear the sounds, and lets Slipring mute your voice |
 
 ## Install
@@ -73,6 +73,18 @@ Everything is in the menu bar too.
 ## Settings
 `~/.config/slipring/config.toml`: sounds, hold time, where the label sits, camera, mic and hotkeys. Any audio file you have the
 rights to can be a sound. Try a new one in a real call first: noise cancellation removes sounds that are unlike speech.
+
+## What has been tested
+Version 0.1 is new. This is how far it has come:
+
+- **With a video in place of the camera**, on macOS 27.2.1 with an Apple M5 Pro: 30 pictures a second, and no person in any of the
+  100 pictures per run that were checked because nobody may be in them. That is a sample, not a proof.
+- **The gesture**, on one short video of one person: 4 of 5 were seen, and none where there was none. The hotkey always works.
+- **Microsoft Teams** 26334 for Mac lists the camera.
+- **Not yet:** a whole call, a real camera, and the voice through BlackHole. The tests also run on macOS 26, but nobody has tried
+  the app there or on anything older.
+
+Did you try it? [Tell how it went](https://github.com/Alexandr-Kravchuk/slipring-macos/issues).
 
 ## How it works
 ```

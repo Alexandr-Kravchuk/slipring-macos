@@ -178,7 +178,7 @@ final class Engine {
         let t = now()
         // Asked before locking: the output thread must never wait for the sound system or the camera.
         let parts = [sink?.problem ?? "", camera.problem,
-                     player.healthy ? "" : "The sound effects have stopped. Restart Slipring to get them back.",
+                     player.healthy ? "" : "The sound effects do not play right now. Trying again.",
                      camera.ok ? "" : "No pictures from the camera. Trying again.",
                      watcher.healthy ? "" : "Gesture tracking failed. Use the hotkey.",
                      outlines.healthy ? "" : "Outline tracking failed. Fading instead of blinking."]
